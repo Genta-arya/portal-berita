@@ -130,7 +130,7 @@ class ClerkReaderCommentsTest extends TestCase
         ])->assertStatus(201)->assertJsonPath('comments_count', 2);
 
         // Article page shows reader and escaped comment body
-        $this->get("/berita/{$hash}/{$article->slug}")
+        $this->get("/berita/{$article->slug}")
             ->assertOk()
             ->assertSee('Genta Pembaca')
             ->assertSee('Setuju banget')

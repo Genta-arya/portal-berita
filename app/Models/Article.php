@@ -82,6 +82,6 @@ class Article extends Model
 
     public function getUrlAttribute(): string
     {
-        return url('/berita/'.static::hashId($this->id).'/'.$this->slug);
+        return url('/berita/'.$this->slug);
     }
 }

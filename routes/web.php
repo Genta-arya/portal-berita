@@ -49,6 +49,7 @@ Route::get('/terbaru', [PublicController::class, 'listing']);
 Route::get('/arsip', [PublicController::class, 'listing']);
 Route::get('/cari', [PublicController::class, 'listing']);
 Route::get('/{kind}/{slug}', [PublicController::class, 'listing'])->where('kind', 'kanal|tag|penulis');
+Route::get('/berita/{slug}', [PublicController::class, 'articleBySlug']);
 Route::get('/berita/{id}/{slug}', [PublicController::class, 'article']);
 Route::post('/berita/{id}/view', [PublicController::class, 'view']);
 Route::post('/berita/{id}/react', [PublicController::class, 'react']);

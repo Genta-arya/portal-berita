@@ -158,14 +158,21 @@ class PublicController extends Controller
             abort(404);
         }
 
-        $article = Article::with(['author', 'category', 'tags'])->findOrFail($realId);
+        $article = Article::findOrFail($realId);
         if ($article->status !== 'published' || ! $article->published_at || $article->published_at->isFuture()) {
             abort($article->published_at ? 410 : 404);
         }
-        if ($slug !== $article->slug || $id !== Article::hashId($article->id)) {
-            return redirect($article->url, 301);
+
+        return redirect($article->url, 301);
+    }
+
+    public function articleBySlug(Request $r, string $slug)
+    {
+        $article = Article::with(['author', 'category', 'tags'])->where('slug', $slug)->firstOrFail();
+        if ($article->status !== 'published' || ! $article->published_at || $article->published_at->isFuture()) {
+            abort($article->published_at ? 410 : 404);
         }
-        $related = Article::published()->where('id', '!=', $realId)->where(fn ($q) => $q->where('category_id', $article->category_id)->orWhereHas('tags', fn ($q) => $q->whereIn('tags.id', $article->tags->pluck('id'))))->latest('published_at')->limit(6)->get();
+        $related = Article::published()->where('id', '!=', $article->id)->where(fn ($q) => $q->where('category_id', $article->category_id)->orWhereHas('tags', fn ($q) => $q->whereIn('tags.id', $article->tags->pluck('id'))))->latest('published_at')->limit(6)->get();
 
         // Ambil berita trending untuk sidebar detail artikel
         $trendingArticles = app(\App\Services\PopularArticles::class)->query()->limit(5)->get();
