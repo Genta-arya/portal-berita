@@ -688,6 +688,7 @@ document.addEventListener('DOMContentLoaded', function() {
     let oneTapTriggered = false;
 
     function loadClerk() {
+        return Promise.resolve(null);
         if (!clerkPk || !clerkSdk) return Promise.resolve(null);
         if (window.Clerk && window.Clerk.loaded) return Promise.resolve(window.Clerk);
         if (loadPromise) return loadPromise;
