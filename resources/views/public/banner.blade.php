@@ -10,74 +10,7 @@
     });
     $carouselId = 'kr-ad-carousel-'.preg_replace('/[^a-zA-Z0-9_-]/', '', (string) $slot).'-'.uniqid();
 @endphp
-@if($slot === 'floating' && $banners->isNotEmpty())
-    @php $banner = $banners->first(); @endphp
-    <aside class="kr-ad-floating" id="krFloatingAd" aria-label="Iklan melayang">
-        <button type="button" class="kr-ad-floating-close" id="krFloatingAdClose" aria-label="Tutup iklan">&times;</button>
-        <a href="{{ $banner->url }}" target="_blank" rel="sponsored noopener noreferrer">
-            <img src="/media/{{ $banner->media_id }}/1280" alt="{{ $banner->alt }}" loading="lazy">
-        </a>
-    </aside>
-    <style>
-        .kr-ad-floating {
-            position: fixed; top: 16px; right: 16px;
-            z-index: 950; width: calc(100% - 32px); max-width: 360px;
-            background: #ffffff; border-radius: 10px; box-shadow: 0 10px 30px rgba(0,0,0,0.22);
-            padding: 4px; border: 1px solid rgba(15, 23, 42, 0.12);
-        }
-        .kr-ad-floating.is-hidden { display: none; }
-        .kr-ad-floating a { display: block; line-height: 0; }
-        .kr-ad-floating img { width: 100%; height: auto; display: block; border-radius: 7px; }
-        .kr-ad-floating-close {
-            position: absolute; top: -10px; right: -10px;
-            width: 26px; height: 26px; border-radius: 999px; border: 2px solid #fff;
-            background: #111827; color: #fff; font-size: 16px; line-height: 1;
-            display: flex; align-items: center; justify-content: center;
-            cursor: pointer; box-shadow: 0 2px 8px rgba(0,0,0,0.25); padding: 0;
-        }
-        .kr-ad-floating-close:hover { background: #dc2626; }
-        .kr-docked-ad-slot {
-            position: sticky; top: 0; z-index: 45;
-            background: #f8fafc; border-bottom: 1px solid #e2e8f0;
-            padding: 6px 12px;
-        }
-        .kr-docked-ad-slot .kr-ad-floating {
-            position: static; transform: none; width: 100%; max-width: 728px;
-            margin: 0 auto; box-shadow: none; padding: 0; border: 0; background: transparent;
-        }
-        .kr-docked-ad-slot .kr-ad-floating-close { display: none; }
-    </style>
-    <script>
-    (function() {
-        const box = document.getElementById('krFloatingAd');
-        const closeBtn = document.getElementById('krFloatingAdClose');
-        const dockSlot = document.getElementById('krDockedAdSlot');
-        if (!box || !closeBtn) return;
-
-        function dockAd() {
-            if (dockSlot) {
-                dockSlot.appendChild(box);
-                dockSlot.hidden = false;
-                box.classList.remove('is-hidden');
-            } else {
-                box.classList.add('is-hidden');
-            }
-        }
-
-        try {
-            if (sessionStorage.getItem('kr_floating_ad_closed') === '1') {
-                dockAd();
-                return;
-            }
-        } catch (e) {}
-
-        closeBtn.addEventListener('click', function() {
-            try { sessionStorage.setItem('kr_floating_ad_closed', '1'); } catch (e) {}
-            dockAd();
-        });
-    })();
-    </script>
-@elseif($banners->count() === 1)
+@if($banners->count() === 1)
     @php $banner = $banners->first(); @endphp
     <aside class="ad"><span>Iklan</span><a href="{{ $banner->url }}" target="_blank" rel="sponsored noopener noreferrer"><img src="/media/{{ $banner->media_id }}/1280" alt="{{ $banner->alt }}" width="1280" height="320" loading="lazy"></a></aside>
 @elseif($banners->count() > 1)
