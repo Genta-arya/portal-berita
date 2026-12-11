@@ -14,14 +14,14 @@
     @php $banner = $banners->first(); @endphp
     <aside class="ad"><span>Iklan</span><a href="{{ $banner->url }}" target="_blank" rel="sponsored noopener noreferrer"><img src="/media/{{ $banner->media_id }}/1280" alt="{{ $banner->alt }}" width="1280" height="320" loading="lazy"></a></aside>
 @elseif($banners->count() > 1)
-    <aside class="ad kr-ad-carousel" id="{{ $carouselId }}" data-count="{{ $banners->count() }}" aria-label="Iklan">
-        <span>Iklan</span>
+    <aside class="ad kr-ad-carousel{{ $slot === 'home_top' ? ' kr-ad-carousel--header' : '' }}" id="{{ $carouselId }}" data-count="{{ $banners->count() }}" aria-label="Iklan">
+        @if($slot !== 'home_top')<span>Iklan</span>@endif
         <div class="kr-ad-viewport">
             <div class="kr-ad-track">
                 @foreach($banners as $idx => $banner)
                     <div class="kr-ad-slide{{ $idx === 0 ? ' is-active' : '' }}">
                         <a href="{{ $banner->url }}" target="_blank" rel="sponsored noopener noreferrer">
-                            <img src="/media/{{ $banner->media_id }}/1280" alt="{{ $banner->alt }}" width="1280" height="320" loading="{{ $idx === 0 ? 'eager' : 'lazy' }}">
+                            <img src="/media/{{ $banner->media_id }}/1280" alt="{{ $banner->alt }}" loading="{{ $idx === 0 ? 'eager' : 'lazy' }}">
                         </a>
                     </div>
                 @endforeach
@@ -37,13 +37,17 @@
     </aside>
     @once
         <style>
-            .kr-ad-carousel { position: relative; overflow: hidden; }
-            .kr-ad-viewport { position: relative; overflow: hidden; border-radius: 10px; background: #f3f4f6; }
+            .kr-ad-carousel { position: relative; overflow: hidden; width: 100%; }
+            .reader .kr-ad-carousel--header, .kr-ad-carousel--header { margin: 0 0 14px !important; padding: 0; }
+            .kr-ad-viewport { position: relative; overflow: hidden; border-radius: 10px; background: #f3f4f6; width: 100%; }
+            .kr-ad-carousel--header .kr-ad-viewport { border-radius: 0 0 10px 10px; }
             .kr-ad-track { display: flex; transition: transform 0.6s cubic-bezier(0.22, 1, 0.36, 1); will-change: transform; }
             .kr-ad-slide { min-width: 100%; flex: 0 0 100%; opacity: 0.72; transform: scale(0.985); transition: opacity 0.55s ease, transform 0.55s ease; }
             .kr-ad-slide.is-active { opacity: 1; transform: scale(1); }
-            .kr-ad-slide a { display: block; line-height: 0; }
-            .kr-ad-slide img { width: 100%; height: auto; display: block; object-fit: cover; border-radius: 10px; }
+            .kr-ad-slide a { display: block; line-height: 0; width: 100%; }
+            .reader .kr-ad-carousel .kr-ad-slide img,
+            .kr-ad-carousel .kr-ad-slide img { width: 100%; height: auto; aspect-ratio: auto; display: block; object-fit: cover; border-radius: 10px; }
+            .kr-ad-carousel--header .kr-ad-slide img { border-radius: 0 0 10px 10px; }
             .kr-ad-nav {
                 position: absolute; top: 50%; transform: translateY(-50%);
                 width: 34px; height: 34px; border: 0; border-radius: 999px;
