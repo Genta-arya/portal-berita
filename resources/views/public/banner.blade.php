@@ -36,21 +36,44 @@
             cursor: pointer; box-shadow: 0 2px 8px rgba(0,0,0,0.25); padding: 0;
         }
         .kr-ad-floating-close:hover { background: #dc2626; }
+        .kr-docked-ad-slot {
+            position: sticky; top: 0; z-index: 45;
+            background: #f8fafc; border-bottom: 1px solid #e2e8f0;
+            padding: 6px 12px;
+        }
+        .kr-docked-ad-slot .kr-ad-floating {
+            position: static; transform: none; width: 100%; max-width: 728px;
+            margin: 0 auto; box-shadow: none; padding: 0; border: 0; background: transparent;
+        }
+        .kr-docked-ad-slot .kr-ad-floating-close { display: none; }
     </style>
     <script>
     (function() {
         const box = document.getElementById('krFloatingAd');
         const closeBtn = document.getElementById('krFloatingAdClose');
+        const dockSlot = document.getElementById('krDockedAdSlot');
         if (!box || !closeBtn) return;
+
+        function dockAd() {
+            if (dockSlot) {
+                dockSlot.appendChild(box);
+                dockSlot.hidden = false;
+                box.classList.remove('is-hidden');
+            } else {
+                box.classList.add('is-hidden');
+            }
+        }
+
         try {
             if (sessionStorage.getItem('kr_floating_ad_closed') === '1') {
-                box.classList.add('is-hidden');
+                dockAd();
                 return;
             }
         } catch (e) {}
+
         closeBtn.addEventListener('click', function() {
-            box.classList.add('is-hidden');
             try { sessionStorage.setItem('kr_floating_ad_closed', '1'); } catch (e) {}
+            dockAd();
         });
     })();
     </script>

@@ -141,6 +141,7 @@
 })();
 </script>
 <a class="skip" href="#content">Lewati ke isi</a>
+<section id="krDockedAdSlot" class="kr-docked-ad-slot" aria-label="Iklan" hidden></section>
 <div class="edition-bar">
     <div class="wrap edition-inner">
         <div class="edition-time">

@@ -375,7 +375,7 @@
     }
 }
 .reader .ticker-viewport { flex: 1; min-width: 0; overflow: hidden; }
-.reader .ticker-track { display: flex; width: max-content; animation: news-ticker 180s linear infinite; }
+.reader .ticker-track { display: flex; width: max-content; animation: news-ticker 42s linear infinite; }
 .reader .ticker-items { display: flex; align-items: center; list-style: none; margin: 0; padding: 0; flex-shrink: 0; }
 .reader .ticker-items li { display: flex; align-items: center; white-space: nowrap; font-size: 12px; }
 .reader .ticker-items li::after { content: '•'; color: #dca57b; margin-inline: 19px; }
