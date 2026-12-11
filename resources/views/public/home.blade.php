@@ -2,7 +2,6 @@
 
 @section('content')
     <h1 class="sr-only">Beranda berita</h1>
-    @include('public.banner', ['slot' => 'home_top'])
 
     @if($trendingTopics->isNotEmpty())
         <section class="topic-shelf" aria-label="Trending Topics" data-topic-shelf>

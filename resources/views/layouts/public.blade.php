@@ -229,7 +229,7 @@
 </div></div>
 </div>
 
-<main id="content" class="wrap reader-main">@yield('content')</main>
+<main id="content" class="wrap reader-main">@include('public.banner', ['slot' => 'home_top'])@yield('content')</main>
 @include('public.index-section')
 <footer class="reader-footer footer-compact">
     <div class="wrap footer-signoff">
