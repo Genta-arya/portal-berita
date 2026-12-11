@@ -48,6 +48,18 @@ Route::middleware(['auth', EnsureEditorialSession::class])->prefix('admin')->gro
 Route::get('/', [PublicController::class, 'home']);
 Route::get('/api/search/suggest', [PublicController::class, 'searchSuggest']);
 Route::get('/api/categories/search', [PublicController::class, 'searchCategories']);
+Route::get('/api/reader/me', function () {
+    $readerId = session('reader_id');
+    $reader = $readerId ? \App\Models\Reader::where('is_banned', false)->find($readerId) : null;
+    return response()->json([
+        'reader' => $reader ? [
+            'id' => $reader->id,
+            'name' => $reader->name,
+            'avatar_url' => $reader->avatar_url,
+        ] : null,
+        'csrf_token' => csrf_token(),
+    ]);
+});
 Route::get('/terbaru', [PublicController::class, 'listing']);
 Route::get('/arsip', [PublicController::class, 'listing']);
 Route::get('/cari', [PublicController::class, 'listing']);

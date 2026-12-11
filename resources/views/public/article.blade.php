@@ -294,7 +294,7 @@
                 id="comments"
                 aria-label="Kolom Komentar"
                 data-article-hash="{{ \App\Models\Article::hashId($article->id) }}"
-                data-reader-id="{{ $currentReader?->id ?? '' }}"
+                data-reader-id=""
                 data-clerk-pk="{{ $clerkPublishableKey ?? '' }}"
                 data-clerk-sdk="{{ $clerkSdkUrl ?? '' }}"
                 data-clerk-ui="{{ $clerkUiUrl ?? '' }}"
@@ -309,47 +309,42 @@
                     </div>
                 </div>
 
-                @if($currentReader)
-                    <div class="kr-reader-bar" id="krReaderBar">
-                        <div class="kr-reader-identity">
-                            @if($currentReader->avatar_url)
-                                <img class="kr-reader-avatar" src="{{ $currentReader->avatar_url }}" alt="{{ $currentReader->name }}" referrerpolicy="no-referrer">
-                            @else
-                                <span class="kr-reader-avatar kr-reader-avatar--fallback">{{ mb_strtoupper(mb_substr($currentReader->name, 0, 1)) }}</span>
-                            @endif
-                            <span class="kr-reader-name">{{ $currentReader->name }}</span>
-                        </div>
-                        <button type="button" class="kr-reader-logout" id="krReaderLogoutBtn">Keluar</button>
+                <div class="kr-reader-bar" id="krReaderBar" style="display:none;">
+                    <div class="kr-reader-identity">
+                        <img class="kr-reader-avatar" id="krReaderAvatarImg" src="" alt="" referrerpolicy="no-referrer" style="display:none;">
+                        <span class="kr-reader-avatar kr-reader-avatar--fallback" id="krReaderAvatarFallback" style="display:none;"></span>
+                        <span class="kr-reader-name" id="krReaderName"></span>
                     </div>
+                    <button type="button" class="kr-reader-logout" id="krReaderLogoutBtn">Keluar</button>
+                </div>
 
-                    <form class="kr-comment-form" id="krCommentForm">
-                        <input type="hidden" id="krCommentParentId" value="">
-                        <div class="kr-comment-replying" id="krReplyingBanner" style="display:none;">
-                            <span>Membalas <strong id="krReplyingAuthor"></strong></span>
-                            <button type="button" id="krCancelReplyBtn">Batal</button>
-                        </div>
-                        <textarea class="kr-comment-textarea" id="krCommentBody" maxlength="1500" placeholder="Tulis tanggapan atau komentar Anda dengan sopan..." required></textarea>
-                        <div class="kr-comment-form-footer">
-                            <span class="kr-comment-char-count" id="krCommentCharCount">0 / 1500</span>
-                            <button type="submit" class="kr-comment-submit-btn" id="krCommentSubmitBtn">Kirim Komentar</button>
-                        </div>
-                    </form>
-                @else
-                    <div class="kr-comments-empty-card" id="krCommentsAuthBox">
-                        <div class="kr-comments-login-box">
-                            <span class="kr-comments-login-prompt">Masuk untuk menulis atau membalas komentar</span>
-                            <button type="button" class="kr-google-login-btn" id="krClerkGoogleLoginBtn" aria-label="Masuk dengan Akun Google">
-                                <svg class="kr-google-icon" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
-                                    <path fill="#4285F4" d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.8-2.4 3.66v3.05h3.88c2.27-2.09 3.66-5.17 3.66-9.15z"/>
-                                    <path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.1-6.72-4.93H1.25v3.15C3.26 21.36 7.35 24 12 24z"/>
-                                    <path fill="#FBBC05" d="M5.28 14.27c-.25-.72-.38-1.49-.38-2.27s.13-1.55.38-2.27V6.58H1.25C.45 8.16 0 9.97 0 12s.45 3.84 1.25 5.42l4.03-3.15z"/>
-                                    <path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.35 0 3.26 2.64 1.25 6.58l4.03 3.15c.95-2.83 3.6-4.98 6.72-4.98z"/>
-                                </svg>
-                                <span>Masuk dengan Google</span>
-                            </button>
-                        </div>
+                <form class="kr-comment-form" id="krCommentForm" style="display:none;">
+                    <input type="hidden" id="krCommentParentId" value="">
+                    <div class="kr-comment-replying" id="krReplyingBanner" style="display:none;">
+                        <span>Membalas <strong id="krReplyingAuthor"></strong></span>
+                        <button type="button" id="krCancelReplyBtn">Batal</button>
                     </div>
-                @endif
+                    <textarea class="kr-comment-textarea" id="krCommentBody" maxlength="1500" placeholder="Tulis tanggapan atau komentar Anda dengan sopan..." required></textarea>
+                    <div class="kr-comment-form-footer">
+                        <span class="kr-comment-char-count" id="krCommentCharCount">0 / 1500</span>
+                        <button type="submit" class="kr-comment-submit-btn" id="krCommentSubmitBtn">Kirim Komentar</button>
+                    </div>
+                </form>
+
+                <div class="kr-comments-empty-card" id="krCommentsAuthBox">
+                    <div class="kr-comments-login-box">
+                        <span class="kr-comments-login-prompt">Masuk untuk menulis atau membalas komentar</span>
+                        <button type="button" class="kr-google-login-btn" id="krClerkGoogleLoginBtn" aria-label="Masuk dengan Akun Google">
+                            <svg class="kr-google-icon" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+                                <path fill="#4285F4" d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.8-2.4 3.66v3.05h3.88c2.27-2.09 3.66-5.17 3.66-9.15z"/>
+                                <path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.1-6.72-4.93H1.25v3.15C3.26 21.36 7.35 24 12 24z"/>
+                                <path fill="#FBBC05" d="M5.28 14.27c-.25-.72-.38-1.49-.38-2.27s.13-1.55.38-2.27V6.58H1.25C.45 8.16 0 9.97 0 12s.45 3.84 1.25 5.42l4.03-3.15z"/>
+                                <path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.35 0 3.26 2.64 1.25 6.58l4.03 3.15c.95-2.83 3.6-4.98 6.72-4.98z"/>
+                            </svg>
+                            <span>Masuk dengan Google</span>
+                        </button>
+                    </div>
+                </div>
 
                 <p class="kr-comment-feedback" id="krCommentFeedback" role="status" style="display:none;"></p>
 
@@ -1173,6 +1168,47 @@ document.addEventListener('DOMContentLoaded', function() {
         const clerkSdk = section.dataset.clerkSdk || '';
         let hasReaderSession = Boolean(section.dataset.readerId);
         const csrfToken = () => document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
+
+        (function hydrateReaderAuth() {
+            const section = document.querySelector('[aria-label="Kolom Komentar"]');
+            const readerBar = document.getElementById('krReaderBar');
+            const authBox = document.getElementById('krCommentsAuthBox');
+            const formEl = document.getElementById('krCommentForm');
+            const nameEl = document.getElementById('krReaderName');
+            const avatarImg = document.getElementById('krReaderAvatarImg');
+            const avatarFallback = document.getElementById('krReaderAvatarFallback');
+
+            fetch('/api/reader/me', { credentials: 'same-origin' })
+                .then(r => r.ok ? r.json() : null)
+                .then(data => {
+                    if (!data) return;
+                    if (data.csrf_token) {
+                        const meta = document.querySelector('meta[name="csrf-token"]');
+                        if (meta) meta.setAttribute('content', data.csrf_token);
+                    }
+                    if (data.reader) {
+                        if (section) section.setAttribute('data-reader-id', String(data.reader.id));
+                        if (nameEl) nameEl.textContent = data.reader.name || '';
+                        if (data.reader.avatar_url && avatarImg) {
+                            avatarImg.src = data.reader.avatar_url;
+                            avatarImg.alt = data.reader.name || '';
+                            avatarImg.style.display = '';
+                        } else if (avatarFallback) {
+                            avatarFallback.textContent = (data.reader.name || '?').trim().charAt(0).toUpperCase();
+                            avatarFallback.style.display = '';
+                        }
+                        if (readerBar) readerBar.style.display = '';
+                        if (formEl) formEl.style.display = '';
+                        if (authBox) authBox.style.display = 'none';
+                    } else {
+                        if (section) section.setAttribute('data-reader-id', '');
+                        if (readerBar) readerBar.style.display = 'none';
+                        if (formEl) formEl.style.display = 'none';
+                        if (authBox) authBox.style.display = '';
+                    }
+                })
+                .catch(() => {});
+        })();
 
         const feedbackEl = document.getElementById('krCommentFeedback');
         const loginBtn = document.getElementById('krClerkGoogleLoginBtn');
