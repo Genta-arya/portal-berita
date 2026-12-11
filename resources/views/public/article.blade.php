@@ -297,6 +297,7 @@
                 data-reader-id="{{ $currentReader?->id ?? '' }}"
                 data-clerk-pk="{{ $clerkPublishableKey ?? '' }}"
                 data-clerk-sdk="{{ $clerkSdkUrl ?? '' }}"
+                data-clerk-ui="{{ $clerkUiUrl ?? '' }}"
             >
                 <div class="kr-comments-header">
                     <div class="kr-comments-title-wrap">
@@ -1208,34 +1209,59 @@ document.addEventListener('DOMContentLoaded', function() {
             if (emptyState) emptyState.style.display = num === 0 ? 'flex' : 'none';
         }
 
-        function loadClerkSdk() {
-            if (!clerkPk || !clerkSdk) return Promise.resolve(null);
-            if (window.Clerk && window.Clerk.loaded) return Promise.resolve(window.Clerk);
+        const clerkUi = section.dataset.clerkUi || '';
+
+        function loadScriptOnce(src, attrs) {
             return new Promise((resolve, reject) => {
-                let script = document.querySelector('script[data-clerk-publishable-key]');
-                const finish = async () => {
-                    try {
-                        if (!window.Clerk) return resolve(null);
-                        if (!window.Clerk.loaded) await window.Clerk.load();
-                        resolve(window.Clerk);
-                    } catch (e) {
-                        reject(e);
-                    }
-                };
+                let script = document.querySelector('script[src="' + src + '"]');
                 if (script) {
-                    if (window.Clerk) finish();
-                    else script.addEventListener('load', finish, { once: true });
+                    if (script.dataset.loaded === '1') return resolve();
+                    script.addEventListener('load', () => resolve(), { once: true });
+                    script.addEventListener('error', () => reject(new Error('Gagal memuat script Clerk.')), { once: true });
                     return;
                 }
                 script = document.createElement('script');
                 script.async = true;
                 script.crossOrigin = 'anonymous';
-                script.src = clerkSdk;
-                script.setAttribute('data-clerk-publishable-key', clerkPk);
-                script.addEventListener('load', finish, { once: true });
-                script.addEventListener('error', () => reject(new Error('Gagal memuat Clerk SDK.')), { once: true });
+                script.src = src;
+                if (attrs) {
+                    Object.keys(attrs).forEach(k => script.setAttribute(k, attrs[k]));
+                }
+                script.addEventListener('load', () => {
+                    script.dataset.loaded = '1';
+                    resolve();
+                }, { once: true });
+                script.addEventListener('error', () => reject(new Error('Gagal memuat script Clerk.')), { once: true });
                 document.head.appendChild(script);
             });
+        }
+
+        let clerkLoadPromise = null;
+
+        function loadClerkSdk() {
+            if (!clerkPk || !clerkSdk) return Promise.resolve(null);
+            if (window.Clerk && window.Clerk.loaded) return Promise.resolve(window.Clerk);
+            if (clerkLoadPromise) return clerkLoadPromise;
+            clerkLoadPromise = (async () => {
+                if (clerkUi && !window.__internal_ClerkUICtor) {
+                    await loadScriptOnce(clerkUi);
+                }
+                if (!window.Clerk) {
+                    await loadScriptOnce(clerkSdk, { 'data-clerk-publishable-key': clerkPk });
+                }
+                if (!window.Clerk) return null;
+                if (!window.Clerk.loaded) {
+                    const loadOpts = window.__internal_ClerkUICtor
+                        ? { ui: { ClerkUI: window.__internal_ClerkUICtor } }
+                        : undefined;
+                    await window.Clerk.load(loadOpts);
+                }
+                return window.Clerk;
+            })().catch(err => {
+                clerkLoadPromise = null;
+                throw err;
+            });
+            return clerkLoadPromise;
         }
 
         async function syncClerkToLaravel(clerk) {

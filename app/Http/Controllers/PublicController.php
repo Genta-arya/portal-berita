@@ -200,6 +200,7 @@ class PublicController extends Controller
         $clerk = app(ClerkAuthService::class);
         $clerkPublishableKey = $clerk->isConfigured() ? $clerk->publishableKey() : null;
         $clerkSdkUrl = $clerk->isConfigured() ? $clerk->sdkScriptUrl() : null;
+        $clerkUiUrl = $clerk->isConfigured() ? $clerk->uiScriptUrl() : null;
 
         return view('public.article', compact(
             'article',
@@ -213,7 +214,8 @@ class PublicController extends Controller
             'commentsCount',
             'currentReader',
             'clerkPublishableKey',
-            'clerkSdkUrl'
+            'clerkSdkUrl',
+            'clerkUiUrl'
         ));
     }
 

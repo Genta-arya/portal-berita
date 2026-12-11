@@ -52,6 +52,13 @@ class ClerkAuthService
         return $host ? "https://{$host}/npm/@clerk/clerk-js@6/dist/clerk.browser.js" : null;
     }
 
+    public function uiScriptUrl(): ?string
+    {
+        $host = $this->frontendApiHost();
+
+        return $host ? "https://{$host}/npm/@clerk/ui@1/dist/ui.browser.js" : null;
+    }
+
     public function verifySessionToken(string $jwt): array
     {
         $host = $this->frontendApiHost();
