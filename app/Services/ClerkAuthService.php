@@ -49,7 +49,7 @@ class ClerkAuthService
     {
         $host = $this->frontendApiHost();
 
-        return $host ? "https://{$host}/npm/@clerk/clerk-js@5/dist/clerk.browser.js" : null;
+        return $host ? "https://{$host}/npm/@clerk/clerk-js@6/dist/clerk.browser.js" : null;
     }
 
     public function verifySessionToken(string $jwt): array

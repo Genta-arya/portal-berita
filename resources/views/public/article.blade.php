@@ -1267,8 +1267,16 @@ document.addEventListener('DOMContentLoaded', function() {
 
         if (clerkPk && clerkSdk) {
             loadClerkSdk().then(clerk => {
-                if (clerk && clerk.session && !hasReaderSession) {
+                if (!clerk) return;
+                if (clerk.session && !hasReaderSession) {
                     syncClerkToLaravel(clerk);
+                }
+                if (typeof clerk.addListener === 'function') {
+                    clerk.addListener(({ session }) => {
+                        if (session && !hasReaderSession) {
+                            syncClerkToLaravel(clerk);
+                        }
+                    });
                 }
             }).catch(() => {});
         }
@@ -1289,18 +1297,10 @@ document.addEventListener('DOMContentLoaded', function() {
                         if (ok) return;
                     }
                     const returnUrl = window.location.origin + window.location.pathname + '#comments';
-                    try {
-                        await clerk.authenticateWithRedirect({
-                            strategy: 'oauth_google',
-                            redirectUrl: returnUrl,
-                            redirectUrlComplete: returnUrl,
-                        });
-                    } catch (oauthErr) {
-                        clerk.openSignIn({
-                            afterSignInUrl: returnUrl,
-                            afterSignUpUrl: returnUrl,
-                        });
-                    }
+                    clerk.openSignIn({
+                        fallbackRedirectUrl: returnUrl,
+                        forceRedirectUrl: returnUrl,
+                    });
                 } catch (err) {
                     setFeedback(err.message || 'Gagal membuka login Google.', true);
                 } finally {
