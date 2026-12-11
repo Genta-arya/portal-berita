@@ -23,8 +23,8 @@ class BackupService
                     $data[$table] = DB::table($table)->get()->map(fn ($row) => (array) $row)->all();
                 }
                 $zip->addFromString('database.json', json_encode(['format' => 1, 'created_at' => now()->toIso8601String(), 'tables' => $data], JSON_THROW_ON_ERROR));
-                foreach (Storage::disk('local')->allFiles('editorial') as $file) {
-                    $zip->addFromString('media/'.$file, Storage::disk('local')->get($file));
+                foreach (Storage::disk(config('filesystems.media_disk', 'local'))->allFiles('editorial') as $file) {
+                    $zip->addFromString('media/'.$file, Storage::disk(config('filesystems.media_disk', 'local'))->get($file));
                 }
             });
         } finally {
@@ -65,7 +65,7 @@ class BackupService
                     for ($i = 0; $i < $zip->numFiles; $i++) {
                         $name = $zip->getNameIndex($i);
                         if (str_starts_with($name, 'media/editorial/') && ! str_contains($name, '..') && ! str_contains($name, '\\')) {
-                            Storage::disk('local')->put(substr($name, 6), $zip->getFromIndex($i));
+                            Storage::disk(config('filesystems.media_disk', 'local'))->put(substr($name, 6), $zip->getFromIndex($i));
                         }
                     }
                     DB::table('users')->increment('session_version');

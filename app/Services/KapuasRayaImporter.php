@@ -172,10 +172,10 @@ class KapuasRayaImporter
             $out = ob_get_clean();
             imagedestroy($scaled);
             $variant = $dir.'/'.$target.'.webp';
-            Storage::disk('local')->put($variant, $out);
+            Storage::disk(config('filesystems.media_disk', 'local'))->put($variant, $out);
             $variants[$target] = ['path' => $variant, 'width' => $w, 'height' => $h];
         }
-        Storage::disk('local')->put($dir.'/original', $bytes);
+        Storage::disk(config('filesystems.media_disk', 'local'))->put($dir.'/original', $bytes);
         imagedestroy($img);
 
         return DB::transaction(function () use ($dir, $variants, $url, $alt, $caption, $size, $bytes) {

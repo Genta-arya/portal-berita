@@ -35,9 +35,9 @@ class FetchMediaImages extends Command
 
             // Jika file fisik sudah ada lengkap, lewati
             if (
-                $originalPath && Storage::disk('local')->exists($originalPath) &&
-                $path480 && Storage::disk('local')->exists($path480) &&
-                $path1280 && Storage::disk('local')->exists($path1280)
+                $originalPath && Storage::disk(config('filesystems.media_disk', 'local'))->exists($originalPath) &&
+                $path480 && Storage::disk(config('filesystems.media_disk', 'local'))->exists($path480) &&
+                $path1280 && Storage::disk(config('filesystems.media_disk', 'local'))->exists($path1280)
             ) {
                 $success++;
                 continue;
@@ -86,12 +86,12 @@ class FetchMediaImages extends Command
                     imagedestroy($scaled);
 
                     $varPath = $variants[(string)$targetWidth]['path'] ?? dirname($originalPath) . "/{$targetWidth}.webp";
-                    Storage::disk('local')->put($varPath, $webpData);
+                    Storage::disk(config('filesystems.media_disk', 'local'))->put($varPath, $webpData);
                     $variants[(string)$targetWidth] = ['path' => $varPath, 'width' => $w, 'height' => $h];
                 }
 
                 // Simpan original
-                Storage::disk('local')->put($originalPath, $bytes);
+                Storage::disk(config('filesystems.media_disk', 'local'))->put($originalPath, $bytes);
                 imagedestroy($img);
 
                 // Update metadata media

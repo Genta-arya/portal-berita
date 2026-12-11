@@ -19,13 +19,13 @@ class ProfileController extends Controller
     }
     public function avatar(User $user)
     {
-        abort_unless($user->avatar_path && Storage::disk('local')->exists($user->avatar_path),404);
-        return response()->file(Storage::disk('local')->path($user->avatar_path),['Content-Type'=>'image/jpeg','Cache-Control'=>'private, no-store','X-Content-Type-Options'=>'nosniff']);
+        abort_unless($user->avatar_path && Storage::disk(config('filesystems.media_disk', 'local'))->exists($user->avatar_path),404);
+        return Storage::disk(config('filesystems.media_disk', 'local'))->response($user->avatar_path, null, ['Content-Type'=>'image/jpeg','Cache-Control'=>'private, no-store','X-Content-Type-Options'=>'nosniff']);
     }
     public function publicAvatar(User $user)
     {
-        abort_unless($user->avatar_path && Storage::disk('local')->exists($user->avatar_path), 404);
-        return response()->file(Storage::disk('local')->path($user->avatar_path), [
+        abort_unless($user->avatar_path && Storage::disk(config('filesystems.media_disk', 'local'))->exists($user->avatar_path), 404);
+        return Storage::disk(config('filesystems.media_disk', 'local'))->response($user->avatar_path, null, [
             'Content-Type' => 'image/jpeg',
             'Cache-Control' => 'public, max-age=86400',
             'X-Content-Type-Options' => 'nosniff',

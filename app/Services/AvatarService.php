@@ -24,7 +24,7 @@ class AvatarService
             ob_start();imagejpeg($canvas,null,88);$bytes=ob_get_clean();
             imagedestroy($source);imagedestroy($canvas);
             $path='avatars/'.Str::uuid().'.jpg';
-            if (!Storage::disk('local')->put($path,$bytes)) throw new \RuntimeException('Foto gagal disimpan.');
+            if (!Storage::disk(config('filesystems.media_disk', 'local'))->put($path,$bytes)) throw new \RuntimeException('Foto gagal disimpan.');
         }
         try {
             DB::transaction(function()use($user,$path){
@@ -32,8 +32,8 @@ class AvatarService
                 $old=$locked->avatar_path;
                 $locked->avatar_path=$path;$locked->save();
                 $user->avatar_path=$path;
-                if($old && preg_match('~^avatars/[a-zA-Z0-9-]+\.jpg$~',$old)) DB::afterCommit(fn()=>Storage::disk('local')->delete($old));
+                if($old && preg_match('~^avatars/[a-zA-Z0-9-]+\.jpg$~',$old)) DB::afterCommit(fn()=>Storage::disk(config('filesystems.media_disk', 'local'))->delete($old));
             });
-        } catch(\Throwable $error) { if($path)Storage::disk('local')->delete($path);throw $error; }
+        } catch(\Throwable $error) { if($path)Storage::disk(config('filesystems.media_disk', 'local'))->delete($path);throw $error; }
     }
 }

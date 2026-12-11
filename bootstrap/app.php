@@ -11,6 +11,7 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
+        $middleware->trustProxies(at: '*');
         // AntiScrapeProtection dinonaktifkan agar tidak membatasi pengguna
     })
     ->withExceptions(function (Exceptions $exceptions): void {

@@ -53,11 +53,11 @@ class MediaController extends Controller
             $out = ob_get_clean();
             imagedestroy($scaled);
             $path = $dir.'/'.$width.'.webp';
-            abort_unless(Storage::disk('local')->put($path, $out), 500);
+            abort_unless(Storage::disk(config('filesystems.media_disk', 'local'))->put($path, $out), 500);
             $variants[$width] = ['path' => $path, 'width' => $w, 'height' => $h];
         }
         $original = $dir.'/original';
-        Storage::disk('local')->put($original, $bytes);
+        Storage::disk(config('filesystems.media_disk', 'local'))->put($original, $bytes);
         $id = DB::table('media')->insertGetId(['user_id' => $r->user()->id, 'name' => $file->getClientOriginalName(), 'path' => $original, 'variants' => json_encode($variants), 'mime' => $file->getMimeType(), 'size' => $file->getSize(), 'width' => imagesx($img), 'height' => imagesy($img), 'alt' => $alt, 'credit' => $credit, 'caption' => $r->caption, 'created_at' => now(), 'updated_at' => now()]);
         imagedestroy($img);
 
@@ -74,9 +74,9 @@ class MediaController extends Controller
         abort_unless($internal || ($variant !== 'original' && $service->public($media)), 404);
         $variants = json_decode($row->variants, true);
         $path = $variant === 'original' ? $row->path : ($variants[$variant]['path'] ?? null);
-        abort_unless($path && Storage::disk('local')->exists($path), 404);
+        abort_unless($path && Storage::disk(config('filesystems.media_disk', 'local'))->exists($path), 404);
 
-        return response()->file(Storage::disk('local')->path($path), ['Content-Type' => $variant === 'original' ? $row->mime : 'image/webp', 'Cache-Control' => 'private, no-store', 'X-Content-Type-Options' => 'nosniff']);
+        return Storage::disk(config('filesystems.media_disk', 'local'))->response($path, null, ['Content-Type' => $variant === 'original' ? $row->mime : 'image/webp', 'Cache-Control' => 'private, no-store', 'X-Content-Type-Options' => 'nosniff']);
     }
 
     public function update(Request $r, int $media)
@@ -98,7 +98,7 @@ class MediaController extends Controller
             abort_unless($row->user_id === $r->user()->id || in_array($r->user()->role, ['developer', 'editor', 'admin']), 403);
             abort_if(DB::table('media_usages')->where('media_id', $media)->exists() || DB::table('ad_banners')->where('media_id', $media)->exists() || DB::table('site_settings')->whereIn('key', ['logo_media_id', 'favicon_media_id'])->where('value', (string) $media)->exists(), 422, 'Media masih digunakan.');
             DB::table('media')->where('id',$media)->delete();
-            Storage::disk('local')->deleteDirectory(dirname($row->path));
+            Storage::disk(config('filesystems.media_disk', 'local'))->deleteDirectory(dirname($row->path));
         });
 
         return back()->with('success','Media dihapus.');
