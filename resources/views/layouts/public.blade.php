@@ -852,5 +852,6 @@ document.addEventListener('DOMContentLoaded', function() {
 })();
 </script>
 @endif
+@include('public.banner', ['slot' => 'floating'])
 @vite(['resources/js/public.js'])
 </body></html>

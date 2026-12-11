@@ -10,7 +10,51 @@
     });
     $carouselId = 'kr-ad-carousel-'.preg_replace('/[^a-zA-Z0-9_-]/', '', (string) $slot).'-'.uniqid();
 @endphp
-@if($banners->count() === 1)
+@if($slot === 'floating' && $banners->isNotEmpty())
+    @php $banner = $banners->first(); @endphp
+    <aside class="kr-ad-floating" id="krFloatingAd" aria-label="Iklan melayang">
+        <button type="button" class="kr-ad-floating-close" id="krFloatingAdClose" aria-label="Tutup iklan">&times;</button>
+        <a href="{{ $banner->url }}" target="_blank" rel="sponsored noopener noreferrer">
+            <img src="/media/{{ $banner->media_id }}/1280" alt="{{ $banner->alt }}" loading="lazy">
+        </a>
+    </aside>
+    <style>
+        .kr-ad-floating {
+            position: fixed; bottom: 12px; left: 50%; transform: translateX(-50%);
+            z-index: 950; width: calc(100% - 24px); max-width: 728px;
+            background: #ffffff; border-radius: 10px; box-shadow: 0 10px 30px rgba(0,0,0,0.22);
+            padding: 4px; border: 1px solid rgba(15, 23, 42, 0.12);
+        }
+        .kr-ad-floating.is-hidden { display: none; }
+        .kr-ad-floating a { display: block; line-height: 0; }
+        .kr-ad-floating img { width: 100%; height: auto; display: block; border-radius: 7px; }
+        .kr-ad-floating-close {
+            position: absolute; top: -10px; right: -10px;
+            width: 26px; height: 26px; border-radius: 999px; border: 2px solid #fff;
+            background: #111827; color: #fff; font-size: 16px; line-height: 1;
+            display: flex; align-items: center; justify-content: center;
+            cursor: pointer; box-shadow: 0 2px 8px rgba(0,0,0,0.25); padding: 0;
+        }
+        .kr-ad-floating-close:hover { background: #dc2626; }
+    </style>
+    <script>
+    (function() {
+        const box = document.getElementById('krFloatingAd');
+        const closeBtn = document.getElementById('krFloatingAdClose');
+        if (!box || !closeBtn) return;
+        try {
+            if (sessionStorage.getItem('kr_floating_ad_closed') === '1') {
+                box.classList.add('is-hidden');
+                return;
+            }
+        } catch (e) {}
+        closeBtn.addEventListener('click', function() {
+            box.classList.add('is-hidden');
+            try { sessionStorage.setItem('kr_floating_ad_closed', '1'); } catch (e) {}
+        });
+    })();
+    </script>
+@elseif($banners->count() === 1)
     @php $banner = $banners->first(); @endphp
     <aside class="ad"><span>Iklan</span><a href="{{ $banner->url }}" target="_blank" rel="sponsored noopener noreferrer"><img src="/media/{{ $banner->media_id }}/1280" alt="{{ $banner->alt }}" width="1280" height="320" loading="lazy"></a></aside>
 @elseif($banners->count() > 1)

@@ -27,7 +27,7 @@
 @endif
 @if(in_array($module,['banners','breaking']))
     @if($module==='banners')
-        <label>Penempatan<select name="slot">@foreach(['home_top'=>'Beranda atas','list_middle'=>'Di antara berita','sidebar'=>'Sidebar','article_bottom'=>'Bawah artikel'] as $value=>$label)<option value="{{ $value }}" @selected(old('slot')===$value)>{{ $label }}</option>@endforeach</select></label>
+        <label>Penempatan<select name="slot">@foreach(['home_top'=>'Beranda atas','list_middle'=>'Di antara berita','sidebar'=>'Sidebar','article_bottom'=>'Bawah artikel','floating'=>'Floating bawah (ada tombol tutup)'] as $value=>$label)<option value="{{ $value }}" @selected(old('slot')===$value)>{{ $label }}</option>@endforeach</select></label>
         <label>Gambar iklan<select name="media_id" required><option value="">Pilih dari pustaka media</option>@foreach($mediaOptions as $media)<option value="{{ $media->id }}" @selected(old('media_id')==$media->id)>{{ $media->name }} (#{{ $media->id }})</option>@endforeach</select></label>
         <label class="field-full">Deskripsi gambar<input name="alt" value="{{ old('alt') }}" required maxlength="255" placeholder="Deskripsi singkat materi iklan"></label>
     @else<label class="field-full">Teks kabar penting<textarea name="text" maxlength="255" rows="3" required placeholder="Tulis kabar penting untuk ticker berita">{{ old('text') }}</textarea></label>@endif
