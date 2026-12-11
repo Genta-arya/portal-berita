@@ -743,14 +743,13 @@ document.addEventListener('DOMContentLoaded', function() {
                         sessionStorage.removeItem(RETURN_STORAGE_KEY);
                     } catch (e) {}
                     if (savedUrl && savedUrl.startsWith(window.location.origin)) {
-                        const savedBase = savedUrl.split('#')[0];
-                        if (savedBase !== currentUrl) {
+                        const target = new URL(savedUrl);
+                        if (target.pathname !== window.location.pathname) {
                             window.location.replace(savedUrl);
                             return true;
                         }
-                        const hashIdx = savedUrl.indexOf('#');
-                        if (hashIdx !== -1) {
-                            window.location.hash = savedUrl.slice(hashIdx + 1);
+                        if (window.location.href !== savedUrl) {
+                            window.history.replaceState({}, '', savedUrl);
                         }
                     }
                     window.location.reload();
@@ -758,9 +757,8 @@ document.addEventListener('DOMContentLoaded', function() {
                 }
             } catch (err) {
                 console.warn('Clerk sync failed:', err);
-            } finally {
-                syncPromise = null;
             }
+            syncPromise = null;
             return false;
         })();
         return syncPromise;
