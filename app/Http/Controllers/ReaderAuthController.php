@@ -26,6 +26,7 @@ class ReaderAuthController extends Controller
 
         $request->session()->regenerate();
         $request->session()->put('reader_id', $reader->id);
+        $request->session()->save();
 
         return response()->json([
             'success' => true,

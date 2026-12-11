@@ -727,6 +727,7 @@ document.addEventListener('DOMContentLoaded', function() {
                 if (!token) return false;
                 const res = await fetch('/auth/clerk/session', {
                     method: 'POST',
+                    credentials: 'same-origin',
                     headers: {
                         'Content-Type': 'application/json',
                         'Accept': 'application/json',
