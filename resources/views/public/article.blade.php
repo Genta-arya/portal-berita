@@ -289,6 +289,7 @@
                 $currentReader = $currentReader ?? null;
                 $canModerateComments = auth()->check() && auth()->user()->active && auth()->user()->isAdministrator();
             @endphp
+            @if(false)
             <section
                 class="kr-comments-section"
                 id="comments"
@@ -411,6 +412,7 @@
                     @endforeach
                 </div>
             </section>
+            @endif
 
             @include('public.banner', ['slot' => 'article_bottom'])
         </article>
