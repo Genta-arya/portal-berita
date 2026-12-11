@@ -1209,123 +1209,19 @@ document.addEventListener('DOMContentLoaded', function() {
             if (emptyState) emptyState.style.display = num === 0 ? 'flex' : 'none';
         }
 
-        const clerkUi = section.dataset.clerkUi || '';
-
-        function loadScriptOnce(src, attrs) {
-            return new Promise((resolve, reject) => {
-                let script = document.querySelector('script[src="' + src + '"]');
-                if (script) {
-                    if (script.dataset.loaded === '1') return resolve();
-                    script.addEventListener('load', () => resolve(), { once: true });
-                    script.addEventListener('error', () => reject(new Error('Gagal memuat script Clerk.')), { once: true });
-                    return;
-                }
-                script = document.createElement('script');
-                script.async = true;
-                script.crossOrigin = 'anonymous';
-                script.src = src;
-                if (attrs) {
-                    Object.keys(attrs).forEach(k => script.setAttribute(k, attrs[k]));
-                }
-                script.addEventListener('load', () => {
-                    script.dataset.loaded = '1';
-                    resolve();
-                }, { once: true });
-                script.addEventListener('error', () => reject(new Error('Gagal memuat script Clerk.')), { once: true });
-                document.head.appendChild(script);
-            });
-        }
-
-        let clerkLoadPromise = null;
-
-        function loadClerkSdk() {
-            if (!clerkPk || !clerkSdk) return Promise.resolve(null);
-            if (window.Clerk && window.Clerk.loaded) return Promise.resolve(window.Clerk);
-            if (clerkLoadPromise) return clerkLoadPromise;
-            clerkLoadPromise = (async () => {
-                if (clerkUi && !window.__internal_ClerkUICtor) {
-                    await loadScriptOnce(clerkUi);
-                }
-                if (!window.Clerk) {
-                    await loadScriptOnce(clerkSdk, { 'data-clerk-publishable-key': clerkPk });
-                }
-                if (!window.Clerk) return null;
-                if (!window.Clerk.loaded) {
-                    const loadOpts = window.__internal_ClerkUICtor
-                        ? { ui: { ClerkUI: window.__internal_ClerkUICtor } }
-                        : undefined;
-                    await window.Clerk.load(loadOpts);
-                }
-                return window.Clerk;
-            })().catch(err => {
-                clerkLoadPromise = null;
-                throw err;
-            });
-            return clerkLoadPromise;
-        }
-
-        async function syncClerkToLaravel(clerk) {
-            if (!clerk || !clerk.session || hasReaderSession) return false;
-            try {
-                const token = await clerk.session.getToken();
-                if (!token) return false;
-                const res = await fetch('/auth/clerk/session', {
-                    method: 'POST',
-                    headers: {
-                        'Content-Type': 'application/json',
-                        'Accept': 'application/json',
-                        'X-CSRF-TOKEN': csrfToken(),
-                    },
-                    body: JSON.stringify({ token }),
-                });
-                const data = await res.json();
-                if (res.ok && data.success) {
-                    hasReaderSession = true;
-                    window.location.hash = 'comments';
-                    window.location.reload();
-                    return true;
-                }
-            } catch (err) {
-                console.warn('Clerk sync failed:', err);
-            }
-            return false;
-        }
-
-        if (clerkPk && clerkSdk) {
-            loadClerkSdk().then(clerk => {
-                if (!clerk) return;
-                if (clerk.session && !hasReaderSession) {
-                    syncClerkToLaravel(clerk);
-                }
-                if (typeof clerk.addListener === 'function') {
-                    clerk.addListener(({ session }) => {
-                        if (session && !hasReaderSession) {
-                            syncClerkToLaravel(clerk);
-                        }
-                    });
-                }
-            }).catch(() => {});
-        }
-
         if (loginBtn) {
             loginBtn.addEventListener('click', async function() {
                 setFeedback('', false);
-                if (!clerkPk || !clerkSdk) {
+                if (!window.__krClerk) {
                     setFeedback('Login Google (Clerk) belum aktif. Hubungi admin untuk melengkapi kunci Clerk.', true);
                     return;
                 }
                 loginBtn.disabled = true;
                 try {
-                    const clerk = await loadClerkSdk();
-                    if (!clerk) throw new Error('Clerk tidak tersedia.');
-                    if (clerk.session) {
-                        const ok = await syncClerkToLaravel(clerk);
-                        if (ok) return;
-                    }
-                    const returnUrl = window.location.origin + window.location.pathname + '#comments';
-                    clerk.openSignIn({
-                        fallbackRedirectUrl: returnUrl,
-                        forceRedirectUrl: returnUrl,
+                    const currentBase = window.location.origin + window.location.pathname + window.location.search;
+                    await window.__krClerk.openSignIn({
+                        returnUrl: currentBase + '#comments',
+                        redirectUrl: currentBase,
                     });
                 } catch (err) {
                     setFeedback(err.message || 'Gagal membuka login Google.', true);
@@ -1343,9 +1239,8 @@ document.addEventListener('DOMContentLoaded', function() {
                         method: 'POST',
                         headers: { 'Accept': 'application/json', 'X-CSRF-TOKEN': csrfToken() },
                     });
-                    if (clerkPk && clerkSdk) {
-                        const clerk = await loadClerkSdk().catch(() => null);
-                        if (clerk && clerk.session) await clerk.signOut();
+                    if (window.__krClerk) {
+                        await window.__krClerk.signOut();
                     }
                 } finally {
                     window.location.hash = 'comments';

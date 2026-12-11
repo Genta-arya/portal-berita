@@ -642,5 +642,216 @@ document.addEventListener('DOMContentLoaded', function() {
     })();
 });
 </script>
+@if(!empty($sharedClerkPk) && !empty($sharedClerkSdk))
+<script>
+(function() {
+    const clerkPk = @json($sharedClerkPk);
+    const clerkSdk = @json($sharedClerkSdk);
+    const clerkUi = @json($sharedClerkUi ?? '');
+    let hasReaderSession = @json((bool) ($sharedReaderActive ?? false));
+    const currentUrl = window.location.origin + window.location.pathname + window.location.search;
+    const RETURN_STORAGE_KEY = 'kr_clerk_return_url';
+
+    function csrfToken() {
+        const meta = document.querySelector('meta[name="csrf-token"]');
+        return meta ? meta.getAttribute('content') : '';
+    }
+
+    function loadScriptOnce(src, attrs) {
+        return new Promise((resolve, reject) => {
+            let script = document.querySelector('script[src="' + src + '"]');
+            if (script) {
+                if (script.dataset.loaded === '1') return resolve();
+                script.addEventListener('load', () => resolve(), { once: true });
+                script.addEventListener('error', () => reject(new Error('Gagal memuat script Clerk.')), { once: true });
+                return;
+            }
+            script = document.createElement('script');
+            script.async = true;
+            script.crossOrigin = 'anonymous';
+            script.src = src;
+            if (attrs) {
+                Object.keys(attrs).forEach(k => script.setAttribute(k, attrs[k]));
+            }
+            script.addEventListener('load', () => {
+                script.dataset.loaded = '1';
+                resolve();
+            }, { once: true });
+            script.addEventListener('error', () => reject(new Error('Gagal memuat script Clerk.')), { once: true });
+            document.head.appendChild(script);
+        });
+    }
+
+    let loadPromise = null;
+    let syncPromise = null;
+    let oneTapTriggered = false;
+
+    function loadClerk() {
+        if (!clerkPk || !clerkSdk) return Promise.resolve(null);
+        if (window.Clerk && window.Clerk.loaded) return Promise.resolve(window.Clerk);
+        if (loadPromise) return loadPromise;
+        loadPromise = (async () => {
+            if (clerkUi && !window.__internal_ClerkUICtor) {
+                await loadScriptOnce(clerkUi);
+            }
+            if (!window.Clerk) {
+                await loadScriptOnce(clerkSdk, { 'data-clerk-publishable-key': clerkPk });
+            }
+            if (!window.Clerk) return null;
+            if (!window.Clerk.loaded) {
+                const loadOpts = {
+                    signInForceRedirectUrl: currentUrl,
+                    signInFallbackRedirectUrl: currentUrl,
+                    signUpForceRedirectUrl: currentUrl,
+                    signUpFallbackRedirectUrl: currentUrl,
+                };
+                if (window.__internal_ClerkUICtor) {
+                    loadOpts.ui = { ClerkUI: window.__internal_ClerkUICtor };
+                }
+                await window.Clerk.load(loadOpts);
+            }
+            return window.Clerk;
+        })().catch(err => {
+            loadPromise = null;
+            throw err;
+        });
+        return loadPromise;
+    }
+
+    async function syncSession(clerk, overrideReturnUrl) {
+        if (!clerk || !clerk.session || hasReaderSession) return false;
+        if (syncPromise) return syncPromise;
+        syncPromise = (async () => {
+            try {
+                const token = await clerk.session.getToken();
+                if (!token) return false;
+                const res = await fetch('/auth/clerk/session', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Accept': 'application/json',
+                        'X-CSRF-TOKEN': csrfToken(),
+                    },
+                    body: JSON.stringify({ token }),
+                });
+                const data = await res.json();
+                if (res.ok && data.success) {
+                    hasReaderSession = true;
+                    let savedUrl = '';
+                    try {
+                        savedUrl = overrideReturnUrl || sessionStorage.getItem(RETURN_STORAGE_KEY) || '';
+                        sessionStorage.removeItem(RETURN_STORAGE_KEY);
+                    } catch (e) {}
+                    if (savedUrl && savedUrl.startsWith(window.location.origin)) {
+                        const savedBase = savedUrl.split('#')[0];
+                        if (savedBase !== currentUrl) {
+                            window.location.replace(savedUrl);
+                            return true;
+                        }
+                        const hashIdx = savedUrl.indexOf('#');
+                        if (hashIdx !== -1) {
+                            window.location.hash = savedUrl.slice(hashIdx + 1);
+                        }
+                    }
+                    window.location.reload();
+                    return true;
+                }
+            } catch (err) {
+                console.warn('Clerk sync failed:', err);
+            } finally {
+                syncPromise = null;
+            }
+            return false;
+        })();
+        return syncPromise;
+    }
+
+    function openOneTapIfEligible(clerk) {
+        if (!clerk || hasReaderSession || clerk.session || oneTapTriggered) return;
+        if (typeof clerk.openGoogleOneTap !== 'function') return;
+        oneTapTriggered = true;
+        try {
+            if (!window.location.search.includes('__clerk')) {
+                sessionStorage.setItem(RETURN_STORAGE_KEY, window.location.href);
+            }
+        } catch (e) {}
+        try {
+            const res = clerk.openGoogleOneTap({
+                cancelOnTapOutside: true,
+                itpSupport: true,
+                signInForceRedirectUrl: currentUrl,
+                signInFallbackRedirectUrl: currentUrl,
+                signUpForceRedirectUrl: currentUrl,
+                signUpFallbackRedirectUrl: currentUrl,
+            });
+            if (res && typeof res.catch === 'function') {
+                res.catch(() => {});
+            }
+        } catch (e) {}
+    }
+
+    window.__krClerk = {
+        load: loadClerk,
+        sync: syncSession,
+        hasSession: () => hasReaderSession,
+        openSignIn: async (opts = {}) => {
+            const clerk = await loadClerk();
+            if (!clerk) throw new Error('Clerk tidak tersedia.');
+            const returnUrl = opts.returnUrl || window.location.href;
+            try {
+                sessionStorage.setItem(RETURN_STORAGE_KEY, returnUrl);
+            } catch (e) {}
+            if (clerk.session) {
+                const ok = await syncSession(clerk, returnUrl);
+                if (ok) return;
+            }
+            const redirectTarget = opts.redirectUrl || currentUrl;
+            clerk.openSignIn({
+                forceRedirectUrl: redirectTarget,
+                fallbackRedirectUrl: redirectTarget,
+                signUpForceRedirectUrl: redirectTarget,
+                signUpFallbackRedirectUrl: redirectTarget,
+            });
+        },
+        signOut: async () => {
+            try {
+                sessionStorage.removeItem(RETURN_STORAGE_KEY);
+            } catch (e) {}
+            try {
+                const clerk = await loadClerk();
+                if (clerk && clerk.session) {
+                    await clerk.signOut();
+                }
+            } catch (e) {}
+            hasReaderSession = false;
+        },
+    };
+
+    const bootClerk = () => {
+        loadClerk().then(clerk => {
+            if (!clerk) return;
+            if (clerk.session && !hasReaderSession) {
+                syncSession(clerk);
+                return;
+            }
+            if (typeof clerk.addListener === 'function') {
+                clerk.addListener(({ session }) => {
+                    if (session && !hasReaderSession) {
+                        syncSession(clerk);
+                    }
+                });
+            }
+            openOneTapIfEligible(clerk);
+        }).catch(() => {});
+    };
+
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', bootClerk, { once: true });
+    } else {
+        bootClerk();
+    }
+})();
+</script>
+@endif
 @vite(['resources/js/public.js'])
 </body></html>

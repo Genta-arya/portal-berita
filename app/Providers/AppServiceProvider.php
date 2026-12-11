@@ -65,6 +65,12 @@ class AppServiceProvider extends ServiceProvider
                 });
                 $view->with('searchTrendingArticles', $popularShared);
                 $view->with('searchPopularArticles', $popularShared);
+                $clerk = app(\App\Services\ClerkAuthService::class);
+                $readerId = request()->hasSession() ? request()->session()->get('reader_id') : null;
+                $view->with('sharedClerkPk', $clerk->isConfigured() ? $clerk->publishableKey() : '');
+                $view->with('sharedClerkSdk', $clerk->isConfigured() ? $clerk->sdkScriptUrl() : '');
+                $view->with('sharedClerkUi', $clerk->isConfigured() ? $clerk->uiScriptUrl() : '');
+                $view->with('sharedReaderActive', $readerId ? \App\Models\Reader::whereKey($readerId)->where('is_banned', false)->exists() : false);
             }
             $view->with('navigation', Cache::remember('site:navigation', 60, fn () => Category::where('active', true)->orderBy('position')->get()));
             $view->with('settings', Cache::remember('site:settings', 60, fn () => DB::table('site_settings')->pluck('value', 'key')));
