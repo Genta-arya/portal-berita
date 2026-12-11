@@ -171,6 +171,7 @@
 </div>
 <div class="sticky-header-group">
 @if($tickerItems->isNotEmpty())
+<style>.reader .latest-ticker .ticker-track{animation:news-ticker 38s linear infinite !important;will-change:transform;}</style>
 <aside class="latest-ticker" aria-label="{{ $tickerIsBreaking ? 'Breaking News' : '10 berita terbaru' }}" data-latest-ticker><div class="wrap ticker-inner"><strong class="ticker-label"><span class="fire-flame-wrap" aria-hidden="true"><i class="ember ember-1"></i><i class="ember ember-2"></i><i class="ember ember-3"></i></span>{{ $tickerIsBreaking ? 'BREAKING NEWS' : 'TERBARU' }}</strong><div class="ticker-viewport"><div class="ticker-track"><ul class="ticker-items">@foreach($tickerItems as $tickerArticle)<li>@if($tickerArticle->url)<a href="{{ $tickerArticle->url }}">{{ $tickerArticle->title }}</a>@else<span>{{ $tickerArticle->title }}</span>@endif</li>@endforeach</ul><ul class="ticker-items ticker-copy" aria-hidden="true" inert>@foreach($tickerItems as $tickerArticle)<li>@if($tickerArticle->url)<a href="{{ $tickerArticle->url }}" tabindex="-1">{{ $tickerArticle->title }}</a>@else<span>{{ $tickerArticle->title }}</span>@endif</li>@endforeach</ul></div></div></div></aside>
 @endif
 <header class="reader-header">
