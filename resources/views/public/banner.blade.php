@@ -20,8 +20,8 @@
     </aside>
     <style>
         .kr-ad-floating {
-            position: fixed; bottom: 12px; left: 50%; transform: translateX(-50%);
-            z-index: 950; width: calc(100% - 24px); max-width: 728px;
+            position: fixed; top: 16px; right: 16px;
+            z-index: 950; width: calc(100% - 32px); max-width: 360px;
             background: #ffffff; border-radius: 10px; box-shadow: 0 10px 30px rgba(0,0,0,0.22);
             padding: 4px; border: 1px solid rgba(15, 23, 42, 0.12);
         }
