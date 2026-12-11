@@ -98,7 +98,6 @@
     @stack('head')
 </head>
 <body class="reader">
-@if(false)
 {{-- Full Page Semi-3D Interactive Preloader --}}
 <div class="kr-page-loader" id="krPageLoader" aria-hidden="true">
     <div class="kr-3d-scene">
@@ -119,7 +118,6 @@
         <div class="kr-loader-text">Memuat...</div>
     </div>
 </div>
-@endif
 <script>
 (function() {
     // Hide page preloader when page finishes loading
