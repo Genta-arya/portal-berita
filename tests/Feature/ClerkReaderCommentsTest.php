@@ -116,25 +116,42 @@ class ClerkReaderCommentsTest extends TestCase
             'email' => 'genta@example.com',
         ]);
 
-        // Post top-level comment (including HTML characters to verify escaping on render)
-        $res = $this->postJson("/berita/{$hash}/comments", [
+        // Reject XSS / malware injection payload
+        $this->postJson("/berita/{$hash}/comments", [
             'body' => 'Mantap! <script>alert(1)</script>',
-        ])->assertStatus(201)->assertJsonPath('comments_count', 1);
+        ])->assertStatus(422);
+
+        // Post valid top-level comment (starts as pending until admin approves)
+        $res = $this->postJson("/berita/{$hash}/comments", [
+            'body' => 'Berita sangat informatif.',
+        ])->assertStatus(201)
+            ->assertJsonPath('pending', true)
+            ->assertJsonPath('comments_count', 0);
 
         $parentId = $res->json('comment.id');
 
-        // Post reply
-        $this->postJson("/berita/{$hash}/comments", [
+        // Pending comment is not visible publicly yet
+        $this->get("/berita/{$article->slug}")
+            ->assertOk()
+            ->assertDontSee('Berita sangat informatif.');
+
+        // Approve comment as admin
+        \App\Models\ArticleComment::whereKey($parentId)->update(['status' => 'visible']);
+
+        // Post reply (also starts as pending)
+        $replyRes = $this->postJson("/berita/{$hash}/comments", [
             'body' => 'Setuju banget',
             'parent_id' => $parentId,
-        ])->assertStatus(201)->assertJsonPath('comments_count', 2);
+        ])->assertStatus(201)->assertJsonPath('pending', true);
 
-        // Article page shows reader and escaped comment body
+        \App\Models\ArticleComment::whereKey($replyRes->json('comment.id'))->update(['status' => 'visible']);
+
+        // Article page shows approved reader and comment body
         $this->get("/berita/{$article->slug}")
             ->assertOk()
             ->assertSee('Genta Pembaca')
-            ->assertSee('Setuju banget')
-            ->assertDontSee('<script>alert(1)</script>', false);
+            ->assertSee('Berita sangat informatif.')
+            ->assertSee('Setuju banget');
 
         // Another reader cannot delete
         $other = Reader::create(['clerk_user_id' => 'user_other', 'name' => 'Lain']);

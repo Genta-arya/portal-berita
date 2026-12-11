@@ -1359,21 +1359,23 @@ document.addEventListener('DOMContentLoaded', function() {
                         throw new Error(data.error || data.message || 'Gagal mengirim komentar.');
                     }
 
-                    const c = data.comment;
-                    if (c.parent_id) {
-                        const parentEl = commentList?.querySelector('.kr-comment-item[data-comment-id="' + c.parent_id + '"]');
-                        if (parentEl) {
-                            let repliesWrap = parentEl.querySelector('.kr-comment-replies');
-                            if (!repliesWrap) {
-                                repliesWrap = document.createElement('div');
-                                repliesWrap.className = 'kr-comment-replies';
-                                repliesWrap.dataset.repliesFor = String(c.parent_id);
-                                parentEl.appendChild(repliesWrap);
+                    if (!data.pending && data.comment) {
+                        const c = data.comment;
+                        if (c.parent_id) {
+                            const parentEl = commentList?.querySelector('.kr-comment-item[data-comment-id="' + c.parent_id + '"]');
+                            if (parentEl) {
+                                let repliesWrap = parentEl.querySelector('.kr-comment-replies');
+                                if (!repliesWrap) {
+                                    repliesWrap = document.createElement('div');
+                                    repliesWrap.className = 'kr-comment-replies';
+                                    repliesWrap.dataset.repliesFor = String(c.parent_id);
+                                    parentEl.appendChild(repliesWrap);
+                                }
+                                repliesWrap.appendChild(buildCommentElement(c, true));
                             }
-                            repliesWrap.appendChild(buildCommentElement(c, true));
+                        } else if (commentList) {
+                            commentList.prepend(buildCommentElement(c, false));
                         }
-                    } else if (commentList) {
-                        commentList.prepend(buildCommentElement(c, false));
                     }
 
                     commentBody.value = '';

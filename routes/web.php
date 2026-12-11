@@ -41,6 +41,9 @@ Route::middleware(['auth', EnsureEditorialSession::class])->prefix('admin')->gro
     Route::get('/manage/{module}', [ManagementController::class, 'index']);
     Route::post('/manage/{module}', [ManagementController::class, 'store']);
     Route::delete('/manage/{module}/{id}', [ManagementController::class, 'destroy']);
+    Route::get('/comments', [CommentController::class, 'adminIndex']);
+    Route::post('/comments/{comment}/approve', [CommentController::class, 'approve']);
+    Route::delete('/comments/{comment}', [CommentController::class, 'reject']);
 });
 Route::get('/', [PublicController::class, 'home']);
 Route::get('/api/search/suggest', [PublicController::class, 'searchSuggest']);

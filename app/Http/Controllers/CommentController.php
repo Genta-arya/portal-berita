@@ -32,9 +32,15 @@ class CommentController extends Controller
             'parent_id' => ['nullable', 'integer'],
         ]);
 
-        $body = trim($data['body']);
-        if ($body === '') {
-            return response()->json(['error' => 'Komentar tidak boleh kosong.'], 422);
+        $rawBody = trim($data['body']);
+        if (preg_match('/(<\s*script|<\s*iframe|<\s*object|<\s*embed|<\s*svg|javascript\s*:|vbscript\s*:|data\s*:\s*text\/html|on[a-z]+\s*=|<\?php)/i', $rawBody)) {
+            return response()->json(['error' => 'Komentar mengandung karakter atau kode yang tidak diizinkan.'], 422);
+        }
+
+        $body = preg_replace('/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/u', '', strip_tags($rawBody));
+        $body = trim((string) $body);
+        if (mb_strlen($body) < 2) {
+            return response()->json(['error' => 'Komentar tidak valid atau terlalu pendek.'], 422);
         }
 
         $parentId = null;
@@ -55,7 +61,7 @@ class CommentController extends Controller
             'reader_id' => $reader->id,
             'parent_id' => $parentId,
             'body' => $body,
-            'status' => 'visible',
+            'status' => 'pending',
             'ip_address' => $request->ip(),
         ]);
 
@@ -63,6 +69,8 @@ class CommentController extends Controller
 
         return response()->json([
             'success' => true,
+            'pending' => true,
+            'message' => 'Komentar Anda telah dikirim dan menunggu persetujuan admin.',
             'comments_count' => $count,
             'comment' => [
                 'id' => $comment->id,
@@ -70,7 +78,7 @@ class CommentController extends Controller
                 'author_name' => $reader->name,
                 'avatar_url' => $reader->avatar_url,
                 'body' => $comment->body,
-                'created_at_human' => 'Baru saja',
+                'created_at_human' => 'Menunggu persetujuan',
                 'can_delete' => true,
             ],
         ], 201);
@@ -99,5 +107,29 @@ class CommentController extends Controller
             'success' => true,
             'comments_count' => $count,
         ]);
+    }
+
+    public function adminIndex()
+    {
+        $comments = ArticleComment::with(['article:id,title,slug', 'reader:id,name,email'])
+            ->orderByRaw("CASE WHEN status = 'pending' THEN 0 ELSE 1 END")
+            ->latest('id')
+            ->paginate(30);
+
+        return view('admin.comments', compact('comments'));
+    }
+
+    public function approve(ArticleComment $comment)
+    {
+        $comment->update(['status' => 'visible']);
+
+        return back()->with('notice', 'Komentar telah disetujui dan ditayangkan.');
+    }
+
+    public function reject(ArticleComment $comment)
+    {
+        $comment->delete();
+
+        return back()->with('notice', 'Komentar telah ditolak dan dihapus.');
     }
 }
