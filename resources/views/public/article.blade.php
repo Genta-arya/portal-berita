@@ -142,7 +142,7 @@
                             </svg>
                         </span>
                         <div class="kr-pill-data">
-                            <strong class="kr-pill-number" id="krStatComments">0</strong>
+                            <strong class="kr-pill-number" id="krStatComments">{{ number_format($commentsCount ?? 0, 0, ',', '.') }}</strong>
                             <span class="kr-pill-text">Komentar</span>
                         </div>
                     </a>
@@ -285,40 +285,134 @@
             </div>
 
             {{-- Fitur Komentar --}}
-            <section class="kr-comments-section" id="comments" aria-label="Kolom Komentar">
+            @php
+                $currentReader = $currentReader ?? null;
+                $canModerateComments = auth()->check() && auth()->user()->active && auth()->user()->isAdministrator();
+            @endphp
+            <section
+                class="kr-comments-section"
+                id="comments"
+                aria-label="Kolom Komentar"
+                data-article-hash="{{ \App\Models\Article::hashId($article->id) }}"
+                data-reader-id="{{ $currentReader?->id ?? '' }}"
+                data-clerk-pk="{{ $clerkPublishableKey ?? '' }}"
+                data-clerk-sdk="{{ $clerkSdkUrl ?? '' }}"
+            >
                 <div class="kr-comments-header">
                     <div class="kr-comments-title-wrap">
                         <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                             <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
                         </svg>
                         <h3>Komentar</h3>
-                        <span class="kr-comments-count">(0)</span>
+                        <span class="kr-comments-count" id="krCommentsCountLabel">({{ number_format($commentsCount ?? 0, 0, ',', '.') }})</span>
                     </div>
                 </div>
 
-                {{-- Komentar Kosong State & CTA Login Google --}}
-                <div class="kr-comments-empty-card">
-                    <div class="kr-comments-empty-icon" aria-hidden="true">
-                        <svg viewBox="0 0 24 24" width="34" height="34" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-                            <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"></path>
-                        </svg>
+                @if($currentReader)
+                    <div class="kr-reader-bar" id="krReaderBar">
+                        <div class="kr-reader-identity">
+                            @if($currentReader->avatar_url)
+                                <img class="kr-reader-avatar" src="{{ $currentReader->avatar_url }}" alt="{{ $currentReader->name }}" referrerpolicy="no-referrer">
+                            @else
+                                <span class="kr-reader-avatar kr-reader-avatar--fallback">{{ mb_strtoupper(mb_substr($currentReader->name, 0, 1)) }}</span>
+                            @endif
+                            <span class="kr-reader-name">{{ $currentReader->name }}</span>
+                        </div>
+                        <button type="button" class="kr-reader-logout" id="krReaderLogoutBtn">Keluar</button>
                     </div>
-                    <p class="kr-comments-empty-text">Belum ada komentar pada artikel ini. Jadilah yang pertama memberikan tanggapan!</p>
 
-                    @guest
-                    <div class="kr-comments-login-box">
-                        <span class="kr-comments-login-prompt">Masuk untuk menulis komentar</span>
-                        <button type="button" class="kr-google-login-btn" aria-label="Masuk dengan Akun Google">
-                            <svg class="kr-google-icon" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
-                                <path fill="#4285F4" d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.8-2.4 3.66v3.05h3.88c2.27-2.09 3.66-5.17 3.66-9.15z"/>
-                                <path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.1-6.72-4.93H1.25v3.15C3.26 21.36 7.35 24 12 24z"/>
-                                <path fill="#FBBC05" d="M5.28 14.27c-.25-.72-.38-1.49-.38-2.27s.13-1.55.38-2.27V6.58H1.25C.45 8.16 0 9.97 0 12s.45 3.84 1.25 5.42l4.03-3.15z"/>
-                                <path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.35 0 3.26 2.64 1.25 6.58l4.03 3.15c.95-2.83 3.6-4.98 6.72-4.98z"/>
-                            </svg>
-                            <span>Masuk dengan Google</span>
-                        </button>
+                    <form class="kr-comment-form" id="krCommentForm">
+                        <input type="hidden" id="krCommentParentId" value="">
+                        <div class="kr-comment-replying" id="krReplyingBanner" style="display:none;">
+                            <span>Membalas <strong id="krReplyingAuthor"></strong></span>
+                            <button type="button" id="krCancelReplyBtn">Batal</button>
+                        </div>
+                        <textarea class="kr-comment-textarea" id="krCommentBody" maxlength="1500" placeholder="Tulis tanggapan atau komentar Anda dengan sopan..." required></textarea>
+                        <div class="kr-comment-form-footer">
+                            <span class="kr-comment-char-count" id="krCommentCharCount">0 / 1500</span>
+                            <button type="submit" class="kr-comment-submit-btn" id="krCommentSubmitBtn">Kirim Komentar</button>
+                        </div>
+                    </form>
+                @else
+                    <div class="kr-comments-empty-card" id="krCommentsAuthBox">
+                        <div class="kr-comments-login-box">
+                            <span class="kr-comments-login-prompt">Masuk untuk menulis atau membalas komentar</span>
+                            <button type="button" class="kr-google-login-btn" id="krClerkGoogleLoginBtn" aria-label="Masuk dengan Akun Google">
+                                <svg class="kr-google-icon" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+                                    <path fill="#4285F4" d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.8-2.4 3.66v3.05h3.88c2.27-2.09 3.66-5.17 3.66-9.15z"/>
+                                    <path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.1-6.72-4.93H1.25v3.15C3.26 21.36 7.35 24 12 24z"/>
+                                    <path fill="#FBBC05" d="M5.28 14.27c-.25-.72-.38-1.49-.38-2.27s.13-1.55.38-2.27V6.58H1.25C.45 8.16 0 9.97 0 12s.45 3.84 1.25 5.42l4.03-3.15z"/>
+                                    <path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.35 0 3.26 2.64 1.25 6.58l4.03 3.15c.95-2.83 3.6-4.98 6.72-4.98z"/>
+                                </svg>
+                                <span>Masuk dengan Google</span>
+                            </button>
+                        </div>
                     </div>
-                    @endguest
+                @endif
+
+                <p class="kr-comment-feedback" id="krCommentFeedback" role="status" style="display:none;"></p>
+
+                @if(($comments ?? collect())->isEmpty())
+                    <div class="kr-comments-empty-card" id="krCommentsEmptyState" style="margin-top:12px;">
+                        <p class="kr-comments-empty-text">Belum ada komentar pada artikel ini. Jadilah yang pertama memberikan tanggapan!</p>
+                    </div>
+                @endif
+
+                <div class="kr-comment-list" id="krCommentList">
+                    @foreach(($comments ?? collect()) as $comment)
+                        <article class="kr-comment-item" data-comment-id="{{ $comment->id }}">
+                            <div class="kr-comment-head">
+                                <div class="kr-reader-identity">
+                                    @if($comment->reader?->avatar_url)
+                                        <img class="kr-reader-avatar" src="{{ $comment->reader->avatar_url }}" alt="{{ $comment->reader->name }}" referrerpolicy="no-referrer">
+                                    @else
+                                        <span class="kr-reader-avatar kr-reader-avatar--fallback">{{ mb_strtoupper(mb_substr($comment->reader?->name ?? 'P', 0, 1)) }}</span>
+                                    @endif
+                                    <div class="kr-comment-meta">
+                                        <span class="kr-reader-name">{{ $comment->reader?->name ?? 'Pembaca' }}</span>
+                                        <span class="kr-comment-time">{{ $comment->created_at?->locale('id')->diffForHumans() }}</span>
+                                    </div>
+                                </div>
+                            </div>
+                            <p class="kr-comment-body">{{ $comment->body }}</p>
+                            <div class="kr-comment-actions">
+                                @if($currentReader)
+                                    <button type="button" class="kr-comment-action-btn js-reply-comment" data-parent-id="{{ $comment->id }}" data-author="{{ $comment->reader?->name ?? 'Pembaca' }}">Balas</button>
+                                @endif
+                                @if(($currentReader && (int) $comment->reader_id === (int) $currentReader->id) || $canModerateComments)
+                                    <button type="button" class="kr-comment-action-btn kr-comment-action-btn--danger js-delete-comment" data-comment-id="{{ $comment->id }}">Hapus</button>
+                                @endif
+                            </div>
+
+                            @if($comment->replies->isNotEmpty())
+                                <div class="kr-comment-replies" data-replies-for="{{ $comment->id }}">
+                                    @foreach($comment->replies as $reply)
+                                        <article class="kr-comment-reply-item" data-comment-id="{{ $reply->id }}">
+                                            <div class="kr-comment-head">
+                                                <div class="kr-reader-identity">
+                                                    @if($reply->reader?->avatar_url)
+                                                        <img class="kr-reader-avatar" src="{{ $reply->reader->avatar_url }}" alt="{{ $reply->reader->name }}" referrerpolicy="no-referrer">
+                                                    @else
+                                                        <span class="kr-reader-avatar kr-reader-avatar--fallback">{{ mb_strtoupper(mb_substr($reply->reader?->name ?? 'P', 0, 1)) }}</span>
+                                                    @endif
+                                                    <div class="kr-comment-meta">
+                                                        <span class="kr-reader-name">{{ $reply->reader?->name ?? 'Pembaca' }}</span>
+                                                        <span class="kr-comment-time">{{ $reply->created_at?->locale('id')->diffForHumans() }}</span>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                            <p class="kr-comment-body">{{ $reply->body }}</p>
+                                            @if(($currentReader && (int) $reply->reader_id === (int) $currentReader->id) || $canModerateComments)
+                                                <div class="kr-comment-actions">
+                                                    <button type="button" class="kr-comment-action-btn kr-comment-action-btn--danger js-delete-comment" data-comment-id="{{ $reply->id }}">Hapus</button>
+                                                </div>
+                                            @endif
+                                        </article>
+                                    @endforeach
+                                </div>
+                            @endif
+                        </article>
+                    @endforeach
                 </div>
             </section>
 
@@ -1064,6 +1158,352 @@ document.addEventListener('DOMContentLoaded', function() {
         if (inlineDislikeBtn) {
             inlineDislikeBtn.addEventListener('click', function() {
                 sendReaction('dislike');
+            });
+        }
+    })();
+
+    // === Clerk Reader Auth & Komentar ===
+    (function initReaderComments() {
+        const section = document.getElementById('comments');
+        if (!section) return;
+
+        const articleHash = section.dataset.articleHash;
+        const clerkPk = section.dataset.clerkPk || '';
+        const clerkSdk = section.dataset.clerkSdk || '';
+        let hasReaderSession = Boolean(section.dataset.readerId);
+        const csrfToken = () => document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
+
+        const feedbackEl = document.getElementById('krCommentFeedback');
+        const loginBtn = document.getElementById('krClerkGoogleLoginBtn');
+        const logoutBtn = document.getElementById('krReaderLogoutBtn');
+        const commentForm = document.getElementById('krCommentForm');
+        const commentBody = document.getElementById('krCommentBody');
+        const commentParent = document.getElementById('krCommentParentId');
+        const replyingBanner = document.getElementById('krReplyingBanner');
+        const replyingAuthor = document.getElementById('krReplyingAuthor');
+        const cancelReplyBtn = document.getElementById('krCancelReplyBtn');
+        const charCount = document.getElementById('krCommentCharCount');
+        const submitBtn = document.getElementById('krCommentSubmitBtn');
+        const commentList = document.getElementById('krCommentList');
+        const emptyState = document.getElementById('krCommentsEmptyState');
+        const statCount = document.getElementById('krStatComments');
+        const headerCount = document.getElementById('krCommentsCountLabel');
+
+        function setFeedback(msg, isError) {
+            if (!feedbackEl) return;
+            if (!msg) {
+                feedbackEl.style.display = 'none';
+                feedbackEl.textContent = '';
+                return;
+            }
+            feedbackEl.textContent = msg;
+            feedbackEl.style.color = isError ? '#dc2626' : '#16a34a';
+            feedbackEl.style.display = 'block';
+        }
+
+        function updateCounts(total) {
+            const num = Number(total) || 0;
+            if (statCount) statCount.textContent = num.toLocaleString('id-ID');
+            if (headerCount) headerCount.textContent = '(' + num.toLocaleString('id-ID') + ')';
+            if (emptyState) emptyState.style.display = num === 0 ? 'flex' : 'none';
+        }
+
+        function loadClerkSdk() {
+            if (!clerkPk || !clerkSdk) return Promise.resolve(null);
+            if (window.Clerk && window.Clerk.loaded) return Promise.resolve(window.Clerk);
+            return new Promise((resolve, reject) => {
+                let script = document.querySelector('script[data-clerk-publishable-key]');
+                const finish = async () => {
+                    try {
+                        if (!window.Clerk) return resolve(null);
+                        if (!window.Clerk.loaded) await window.Clerk.load();
+                        resolve(window.Clerk);
+                    } catch (e) {
+                        reject(e);
+                    }
+                };
+                if (script) {
+                    if (window.Clerk) finish();
+                    else script.addEventListener('load', finish, { once: true });
+                    return;
+                }
+                script = document.createElement('script');
+                script.async = true;
+                script.crossOrigin = 'anonymous';
+                script.src = clerkSdk;
+                script.setAttribute('data-clerk-publishable-key', clerkPk);
+                script.addEventListener('load', finish, { once: true });
+                script.addEventListener('error', () => reject(new Error('Gagal memuat Clerk SDK.')), { once: true });
+                document.head.appendChild(script);
+            });
+        }
+
+        async function syncClerkToLaravel(clerk) {
+            if (!clerk || !clerk.session || hasReaderSession) return false;
+            try {
+                const token = await clerk.session.getToken();
+                if (!token) return false;
+                const res = await fetch('/auth/clerk/session', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Accept': 'application/json',
+                        'X-CSRF-TOKEN': csrfToken(),
+                    },
+                    body: JSON.stringify({ token }),
+                });
+                const data = await res.json();
+                if (res.ok && data.success) {
+                    hasReaderSession = true;
+                    window.location.hash = 'comments';
+                    window.location.reload();
+                    return true;
+                }
+            } catch (err) {
+                console.warn('Clerk sync failed:', err);
+            }
+            return false;
+        }
+
+        if (clerkPk && clerkSdk) {
+            loadClerkSdk().then(clerk => {
+                if (clerk && clerk.session && !hasReaderSession) {
+                    syncClerkToLaravel(clerk);
+                }
+            }).catch(() => {});
+        }
+
+        if (loginBtn) {
+            loginBtn.addEventListener('click', async function() {
+                setFeedback('', false);
+                if (!clerkPk || !clerkSdk) {
+                    setFeedback('Login Google (Clerk) belum aktif. Hubungi admin untuk melengkapi kunci Clerk.', true);
+                    return;
+                }
+                loginBtn.disabled = true;
+                try {
+                    const clerk = await loadClerkSdk();
+                    if (!clerk) throw new Error('Clerk tidak tersedia.');
+                    if (clerk.session) {
+                        const ok = await syncClerkToLaravel(clerk);
+                        if (ok) return;
+                    }
+                    const returnUrl = window.location.origin + window.location.pathname + '#comments';
+                    try {
+                        await clerk.authenticateWithRedirect({
+                            strategy: 'oauth_google',
+                            redirectUrl: returnUrl,
+                            redirectUrlComplete: returnUrl,
+                        });
+                    } catch (oauthErr) {
+                        clerk.openSignIn({
+                            afterSignInUrl: returnUrl,
+                            afterSignUpUrl: returnUrl,
+                        });
+                    }
+                } catch (err) {
+                    setFeedback(err.message || 'Gagal membuka login Google.', true);
+                } finally {
+                    loginBtn.disabled = false;
+                }
+            });
+        }
+
+        if (logoutBtn) {
+            logoutBtn.addEventListener('click', async function() {
+                logoutBtn.disabled = true;
+                try {
+                    await fetch('/auth/clerk/logout', {
+                        method: 'POST',
+                        headers: { 'Accept': 'application/json', 'X-CSRF-TOKEN': csrfToken() },
+                    });
+                    if (clerkPk && clerkSdk) {
+                        const clerk = await loadClerkSdk().catch(() => null);
+                        if (clerk && clerk.session) await clerk.signOut();
+                    }
+                } finally {
+                    window.location.hash = 'comments';
+                    window.location.reload();
+                }
+            });
+        }
+
+        if (commentBody && charCount) {
+            commentBody.addEventListener('input', function() {
+                charCount.textContent = commentBody.value.length + ' / 1500';
+            });
+        }
+
+        if (cancelReplyBtn && commentParent && replyingBanner) {
+            cancelReplyBtn.addEventListener('click', function() {
+                commentParent.value = '';
+                replyingBanner.style.display = 'none';
+            });
+        }
+
+        function buildCommentElement(item, isReply) {
+            const art = document.createElement('article');
+            art.className = isReply ? 'kr-comment-reply-item' : 'kr-comment-item';
+            art.dataset.commentId = String(item.id);
+
+            const head = document.createElement('div');
+            head.className = 'kr-comment-head';
+
+            const identity = document.createElement('div');
+            identity.className = 'kr-reader-identity';
+
+            if (item.avatar_url) {
+                const img = document.createElement('img');
+                img.className = 'kr-reader-avatar';
+                img.src = item.avatar_url;
+                img.alt = item.author_name || 'Pembaca';
+                img.referrerPolicy = 'no-referrer';
+                identity.appendChild(img);
+            } else {
+                const fb = document.createElement('span');
+                fb.className = 'kr-reader-avatar kr-reader-avatar--fallback';
+                fb.textContent = ((item.author_name || 'P').charAt(0) || 'P').toUpperCase();
+                identity.appendChild(fb);
+            }
+
+            const meta = document.createElement('div');
+            meta.className = 'kr-comment-meta';
+            const nameEl = document.createElement('span');
+            nameEl.className = 'kr-reader-name';
+            nameEl.textContent = item.author_name || 'Pembaca';
+            const timeEl = document.createElement('span');
+            timeEl.className = 'kr-comment-time';
+            timeEl.textContent = item.created_at_human || 'Baru saja';
+            meta.appendChild(nameEl);
+            meta.appendChild(timeEl);
+            identity.appendChild(meta);
+            head.appendChild(identity);
+
+            const bodyP = document.createElement('p');
+            bodyP.className = 'kr-comment-body';
+            bodyP.textContent = item.body || '';
+
+            const actions = document.createElement('div');
+            actions.className = 'kr-comment-actions';
+            if (!isReply && hasReaderSession) {
+                const replyBtn = document.createElement('button');
+                replyBtn.type = 'button';
+                replyBtn.className = 'kr-comment-action-btn js-reply-comment';
+                replyBtn.dataset.parentId = String(item.id);
+                replyBtn.dataset.author = item.author_name || 'Pembaca';
+                replyBtn.textContent = 'Balas';
+                actions.appendChild(replyBtn);
+            }
+            if (item.can_delete) {
+                const delBtn = document.createElement('button');
+                delBtn.type = 'button';
+                delBtn.className = 'kr-comment-action-btn kr-comment-action-btn--danger js-delete-comment';
+                delBtn.dataset.commentId = String(item.id);
+                delBtn.textContent = 'Hapus';
+                actions.appendChild(delBtn);
+            }
+
+            art.appendChild(head);
+            art.appendChild(bodyP);
+            if (actions.childElementCount > 0) art.appendChild(actions);
+            return art;
+        }
+
+        if (commentForm) {
+            commentForm.addEventListener('submit', async function(e) {
+                e.preventDefault();
+                setFeedback('', false);
+                const text = (commentBody?.value || '').trim();
+                if (text.length < 2) {
+                    setFeedback('Komentar minimal 2 karakter.', true);
+                    return;
+                }
+                submitBtn.disabled = true;
+                try {
+                    const payload = { body: text };
+                    if (commentParent && commentParent.value) {
+                        payload.parent_id = Number(commentParent.value);
+                    }
+                    const res = await fetch('/berita/' + encodeURIComponent(articleHash) + '/comments', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'Accept': 'application/json',
+                            'X-CSRF-TOKEN': csrfToken(),
+                        },
+                        body: JSON.stringify(payload),
+                    });
+                    const data = await res.json();
+                    if (!res.ok || !data.success) {
+                        throw new Error(data.error || data.message || 'Gagal mengirim komentar.');
+                    }
+
+                    const c = data.comment;
+                    if (c.parent_id) {
+                        const parentEl = commentList?.querySelector('.kr-comment-item[data-comment-id="' + c.parent_id + '"]');
+                        if (parentEl) {
+                            let repliesWrap = parentEl.querySelector('.kr-comment-replies');
+                            if (!repliesWrap) {
+                                repliesWrap = document.createElement('div');
+                                repliesWrap.className = 'kr-comment-replies';
+                                repliesWrap.dataset.repliesFor = String(c.parent_id);
+                                parentEl.appendChild(repliesWrap);
+                            }
+                            repliesWrap.appendChild(buildCommentElement(c, true));
+                        }
+                    } else if (commentList) {
+                        commentList.prepend(buildCommentElement(c, false));
+                    }
+
+                    commentBody.value = '';
+                    if (charCount) charCount.textContent = '0 / 1500';
+                    if (commentParent) commentParent.value = '';
+                    if (replyingBanner) replyingBanner.style.display = 'none';
+                    updateCounts(data.comments_count);
+                    setFeedback('Komentar berhasil dikirim.', false);
+                } catch (err) {
+                    setFeedback(err.message || 'Terjadi kesalahan saat mengirim komentar.', true);
+                } finally {
+                    submitBtn.disabled = false;
+                }
+            });
+        }
+
+        if (commentList) {
+            commentList.addEventListener('click', async function(e) {
+                const replyBtn = e.target.closest('.js-reply-comment');
+                if (replyBtn && commentParent && replyingBanner && replyingAuthor && commentBody) {
+                    commentParent.value = replyBtn.dataset.parentId || '';
+                    replyingAuthor.textContent = replyBtn.dataset.author || 'Pembaca';
+                    replyingBanner.style.display = 'flex';
+                    commentBody.focus();
+                    return;
+                }
+                const delBtn = e.target.closest('.js-delete-comment');
+                if (delBtn) {
+                    const cid = delBtn.dataset.commentId;
+                    if (!cid || !confirm('Hapus komentar ini?')) return;
+                    delBtn.disabled = true;
+                    try {
+                        const res = await fetch('/berita/' + encodeURIComponent(articleHash) + '/comments/' + encodeURIComponent(cid), {
+                            method: 'DELETE',
+                            headers: {
+                                'Accept': 'application/json',
+                                'X-CSRF-TOKEN': csrfToken(),
+                            },
+                        });
+                        const data = await res.json();
+                        if (!res.ok || !data.success) {
+                            throw new Error(data.error || 'Gagal menghapus komentar.');
+                        }
+                        const node = commentList.querySelector('[data-comment-id="' + cid + '"]');
+                        if (node) node.remove();
+                        updateCounts(data.comments_count);
+                    } catch (err) {
+                        setFeedback(err.message || 'Gagal menghapus komentar.', true);
+                        delBtn.disabled = false;
+                    }
+                }
             });
         }
     })();

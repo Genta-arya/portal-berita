@@ -3,9 +3,12 @@
 namespace App\Http\Controllers;
 
 use App\Models\Article;
+use App\Models\ArticleComment;
 use App\Models\Category;
+use App\Models\Reader;
 use App\Models\Tag;
 use App\Models\User;
+use App\Services\ClerkAuthService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
@@ -176,12 +179,42 @@ class PublicController extends Controller
                 ->get();
         });
 
-        // Ambil statistik views dan likes
+        // Ambil statistik views, likes, dan komentar
         $totalViews = (int) DB::table('article_view_daily')->where('article_id', $article->id)->sum('views');
         $likesCount = (int) DB::table('article_reactions')->where('article_id', $article->id)->where('reaction', 'like')->count();
         $dislikesCount = (int) DB::table('article_reactions')->where('article_id', $article->id)->where('reaction', 'dislike')->count();
 
-        return view('public.article', compact('article', 'related', 'trendingArticles', 'otherArticles', 'totalViews', 'likesCount', 'dislikesCount'));
+        $comments = ArticleComment::visible()
+            ->where('article_id', $article->id)
+            ->whereNull('parent_id')
+            ->with([
+                'reader:id,name,avatar_url',
+                'replies' => fn ($q) => $q->visible()->with('reader:id,name,avatar_url')->oldest(),
+            ])
+            ->latest()
+            ->get();
+        $commentsCount = ArticleComment::visible()->where('article_id', $article->id)->count();
+
+        $readerId = $r->session()->get('reader_id');
+        $currentReader = $readerId ? Reader::where('is_banned', false)->find($readerId) : null;
+        $clerk = app(ClerkAuthService::class);
+        $clerkPublishableKey = $clerk->isConfigured() ? $clerk->publishableKey() : null;
+        $clerkSdkUrl = $clerk->isConfigured() ? $clerk->sdkScriptUrl() : null;
+
+        return view('public.article', compact(
+            'article',
+            'related',
+            'trendingArticles',
+            'otherArticles',
+            'totalViews',
+            'likesCount',
+            'dislikesCount',
+            'comments',
+            'commentsCount',
+            'currentReader',
+            'clerkPublishableKey',
+            'clerkSdkUrl'
+        ));
     }
 
     public function view(Request $r, string $id)

@@ -49,6 +49,11 @@ class Article extends Model
         return $this->hasMany(ArticleReaction::class);
     }
 
+    public function comments()
+    {
+        return $this->hasMany(ArticleComment::class);
+    }
+
     public static function hashId(int $id): string
     {
         $salt = 0x5A3C9; // 369609

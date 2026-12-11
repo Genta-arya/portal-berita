@@ -2,9 +2,11 @@
 
 use App\Http\Controllers\ArticleController;
 use App\Http\Controllers\AuthController;
+use App\Http\Controllers\CommentController;
 use App\Http\Controllers\ManagementController;
 use App\Http\Controllers\MediaController;
 use App\Http\Controllers\PublicController;
+use App\Http\Controllers\ReaderAuthController;
 use App\Http\Middleware\EnsureEditorialSession;
 use App\Models\Article;
 use Illuminate\Support\Facades\DB;
@@ -13,6 +15,9 @@ use Illuminate\Support\Facades\Route;
 Route::get('/login', [AuthController::class, 'showLogin'])->name('login');
 Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:5,1');
 Route::post('/logout', [AuthController::class, 'logout'])->middleware('auth');
+Route::post('/auth/clerk/session', [ReaderAuthController::class, 'syncSession'])->middleware('throttle:15,1');
+Route::post('/auth/clerk/logout', [ReaderAuthController::class, 'logout']);
+Route::get('/auth/clerk/me', [ReaderAuthController::class, 'me']);
 Route::get('/media/{media}/{variant}', [MediaController::class, 'show'])->whereNumber('media');
 Route::get('/author/{user}/avatar', [\App\Http\Controllers\ProfileController::class, 'publicAvatar'])->whereNumber('user');
 Route::middleware(['auth', EnsureEditorialSession::class])->prefix('admin')->group(function () {
@@ -47,6 +52,8 @@ Route::get('/{kind}/{slug}', [PublicController::class, 'listing'])->where('kind'
 Route::get('/berita/{id}/{slug}', [PublicController::class, 'article']);
 Route::post('/berita/{id}/view', [PublicController::class, 'view']);
 Route::post('/berita/{id}/react', [PublicController::class, 'react']);
+Route::post('/berita/{id}/comments', [CommentController::class, 'store'])->middleware('throttle:10,1');
+Route::delete('/berita/{id}/comments/{comment}', [CommentController::class, 'destroy'])->middleware('throttle:20,1');
 Route::get('/halaman/{slug}', [PublicController::class, 'page']);
 Route::get('/rss.xml',[PublicController::class, 'rss']);
 Route::get('/sitemap.xml',[PublicController::class, 'sitemap']);
