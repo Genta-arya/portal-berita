@@ -1166,8 +1166,10 @@ document.addEventListener('DOMContentLoaded', function() {
         const articleHash = section.dataset.articleHash;
         const clerkPk = section.dataset.clerkPk || '';
         const clerkSdk = section.dataset.clerkSdk || '';
-        let hasReaderSession = Boolean(section.dataset.readerId);
+        // hasReaderSession initialized above
         const csrfToken = () => document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
+
+        let hasReaderSession = Boolean(section.dataset.readerId);
 
         (function hydrateReaderAuth() {
             const section = document.querySelector('[aria-label="Kolom Komentar"]');
@@ -1187,6 +1189,7 @@ document.addEventListener('DOMContentLoaded', function() {
                         if (meta) meta.setAttribute('content', data.csrf_token);
                     }
                     if (data.reader) {
+                        hasReaderSession = true;
                         if (section) section.setAttribute('data-reader-id', String(data.reader.id));
                         if (nameEl) nameEl.textContent = data.reader.name || '';
                         if (data.reader.avatar_url && avatarImg) {
