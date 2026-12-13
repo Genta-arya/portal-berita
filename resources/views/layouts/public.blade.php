@@ -557,13 +557,14 @@ document.addEventListener('DOMContentLoaded', function() {
                                 searchLiveCount.textContent = `${articles.length} Ditemukan`;
                             }
 
+                            const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
                             // Render topic suggestions
                             if (searchTopicSuggestions && searchTopicsList) {
                                 if (topics.length > 0) {
                                     searchTopicSuggestions.style.display = 'flex';
                                     searchTopicsList.innerHTML = topics.map(t => `
-                                        <a href="/kanal/${t.slug}" class="kr-search-topic-chip">
-                                            <span class="kr-search-topic-hash">#</span>${t.name}
+                                        <a href="/kanal/${esc(t.slug)}" class="kr-search-topic-chip">
+                                            <span class="kr-search-topic-hash">#</span>${esc(t.name)}
                                         </a>
                                     `).join('');
                                 } else {
@@ -577,7 +578,7 @@ document.addEventListener('DOMContentLoaded', function() {
                                 if (articles.length === 0) {
                                     searchLiveGrid.innerHTML = `
                                         <div class="kr-search-empty-state">
-                                            <p>Tidak ditemukan artikel untuk kata kunci "<strong>${val}</strong>".</p>
+                                            <p>Tidak ditemukan artikel untuk kata kunci "<strong>${esc(val)}</strong>".</p>
                                             <a href="/cari?q=${encodeURIComponent(val)}" class="button">Lihat pencarian lengkap &rarr;</a>
                                         </div>
                                     `;
@@ -585,16 +586,16 @@ document.addEventListener('DOMContentLoaded', function() {
                                     searchLiveGrid.innerHTML = articles.map(item => `
                                         <article class="kr-search-live-card">
                                             ${item.image ? `
-                                                <a href="${item.url}" class="kr-search-live-card-thumb" tabindex="-1">
-                                                    <img src="${item.image}" width="120" height="80" alt="" loading="lazy">
+                                                <a href="${esc(item.url)}" class="kr-search-live-card-thumb" tabindex="-1">
+                                                    <img src="${esc(item.image)}" width="120" height="80" alt="" loading="lazy">
                                                 </a>
                                             ` : ''}
                                             <div class="kr-search-live-card-body">
-                                                ${item.category ? `<span class="kr-search-live-card-cat">${item.category}</span>` : ''}
+                                                ${item.category ? `<span class="kr-search-live-card-cat">${esc(item.category)}</span>` : ''}
                                                 <h4 class="kr-search-live-card-title">
-                                                    <a href="${item.url}">${item.title}</a>
+                                                    <a href="${esc(item.url)}">${esc(item.title)}</a>
                                                 </h4>
-                                                <span class="kr-search-live-card-time">${item.published || ''}</span>
+                                                <span class="kr-search-live-card-time">${esc(item.published || '')}</span>
                                             </div>
                                         </article>
                                     `).join('') + `
